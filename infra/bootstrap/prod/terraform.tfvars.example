@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) and customize for the prod AWS account.
+# Never commit real AWS account IDs or credentials.
+org               = "acme"
+app               = "hotel-booking"
+app_short         = "app1"
+state_region      = "us-west-2"
+github_org        = "acme"
+github_repo       = "multi-region-failover"
+iac_state_backend = "s3-native"
