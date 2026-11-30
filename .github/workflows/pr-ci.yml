@@ -1,0 +1,324 @@
+name: PR Validation CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_STS_REGIONAL_ENDPOINTS: regional
+  STANDBY_REGION: us-west-2
+  TERRAFORM_VERSION: "1.11.4"
+  TERRAGRUNT_VERSION: "0.77.22"
+  PYTHON_VERSION: "3.13"
+  JAVA_VERSION: "21"
+
+jobs:
+  changes:
+    name: Detect Changed Domains
+    runs-on: ubuntu-latest
+    outputs:
+      terraform: ${{ steps.filter.outputs.terraform }}
+      runbook: ${{ steps.filter.outputs.runbook }}
+      python: ${{ steps.filter.outputs.python }}
+      java: ${{ steps.filter.outputs.java }}
+      glue: ${{ steps.filter.outputs.glue }}
+      flink: ${{ steps.filter.outputs.flink }}
+      team_platform: ${{ steps.filter.outputs.team_platform }}
+      team_data: ${{ steps.filter.outputs.team_data }}
+      team_booking: ${{ steps.filter.outputs.team_booking }}
+      team_ai: ${{ steps.filter.outputs.team_ai }}
+      team_sre: ${{ steps.filter.outputs.team_sre }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            terraform:
+              - 'infra/**'
+              - '.tflint.hcl'
+            runbook:
+              - 'lambdas/runbook/**'
+              - 'runbooks/**'
+              - 'tools/**'
+            python:
+              - 'tests/unit/**'
+              - 'tests/scenarios/**'
+              - 'tools/**'
+              - 'lambdas/**'
+              - 'airflow/**'
+              - 'agents/**'
+            java:
+              - 'services/**'
+            glue:
+              - 'glue/**'
+            flink:
+              - 'flink/**'
+            team_platform:
+              - 'infra/live/dev/*/00-foundation/**'
+              - 'infra/live/dev/global/00-peering-iam/**'
+              - 'infra/live/dev/global/10-switches-dns/**'
+              - 'infra/live/dev/us-east-2/loadgen/**'
+              - 'infra/stacks/foundation/**'
+              - 'infra/stacks/global-peering-iam/**'
+              - 'infra/stacks/global-switches-dns/**'
+              - 'infra/stacks/loadgen/**'
+              - 'infra/modules/{network,kms-mrk,ecr-replication,dns-probe,vpc-peering,switch-store,r53-switch-check,r53-failover-record,application-dns,budget}/**'
+            team_data:
+              - 'infra/live/dev/*/10-database/**'
+              - 'infra/live/dev/*/20-streaming/**'
+              - 'infra/live/dev/*/25-data-lake/**'
+              - 'infra/live/dev/global/15-documents-crr/**'
+              - 'infra/stacks/{database,streaming,data-lake,global-documents-crr}/**'
+              - 'infra/modules/{aurora-global,secrets-replica,s3-crr,msk-cluster,msk-replicator,opensearch-domain,elasticache-global,flink-lake,glue-lake-etl}/**'
+            team_booking:
+              - 'infra/live/dev/*/30-messaging/**'
+              - 'infra/live/dev/*/40-application/**'
+              - 'infra/live/dev/temporal/namespace/**'
+              - 'infra/stacks/{messaging,application,temporal-namespace}/**'
+              - 'infra/modules/{app-messaging,acm-certificate,ecs-application}/**'
+            team_ai:
+              - 'infra/live/dev/*/35-ai-platform/**'
+              - 'infra/live/dev/*/45-booking-agent/**'
+              - 'infra/stacks/{ai-platform,booking-agent}/**'
+              - 'infra/modules/{ai-region,booking-agent}/**'
+            team_sre:
+              - 'infra/live/dev/us-east-1/50-fis-drills/**'
+              - 'infra/live/dev/us-west-2/50-failover/**'
+              - 'infra/live/dev/us-west-2/55-dashboard/**'
+              - 'infra/live/dev/us-west-2/60-drill-readiness/**'
+              - 'infra/live/dev/global/25-switch-guard/**'
+              - 'infra/stacks/{fis-drills,failover,dashboard,drill-readiness,global-switch-guard}/**'
+              - 'infra/modules/{runbook-lambda,failover-detection,mwaa-drill-readiness,fis-drill,switch-guard}/**'
+
+  static-stability-lint:
+    name: Static Stability & Shell Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run static-stability linter (mandatory guardrail)
+        run: python3 tools/runbook_lint.py
+      - name: Check shell script syntax and ShellCheck
+        run: make lint-shell
+
+  terraform-checks:
+    name: Terraform fmt, validate, tflint & test
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.55.1
+      - name: Terraform format check
+        run: make fmt-check
+      - name: Terraform validate across bootstrap, modules, and stacks
+        run: make validate
+      - name: TFLint check
+        run: |
+          tflint --init
+          tflint --recursive --chdir=infra/bootstrap
+          tflint --recursive --chdir=infra/modules
+          tflint --recursive --chdir=infra/stacks
+      - name: Terraform module unit tests
+        run: make test-tf
+
+  terragrunt-plan-dev:
+    name: Terragrunt Plan dev (${{ matrix.team }})
+    needs: [changes, terraform-checks]
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.terraform == 'true' &&
+      vars.AWS_ACCOUNT_ID_DEV != ''
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    environment: dev-plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - team: platform
+            changed: ${{ needs.changes.outputs.team_platform }}
+            units: "us-east-1/00-foundation us-west-2/00-foundation global/00-peering-iam global/10-switches-dns"
+          - team: data
+            changed: ${{ needs.changes.outputs.team_data }}
+            units: "us-east-1/10-database us-west-2/10-database global/15-documents-crr"
+          - team: booking
+            changed: ${{ needs.changes.outputs.team_booking }}
+            units: "us-east-1/30-messaging us-west-2/30-messaging us-east-1/40-application us-west-2/40-application"
+          - team: ai
+            changed: ${{ needs.changes.outputs.team_ai }}
+            units: "us-east-1/35-ai-platform us-west-2/35-ai-platform us-east-1/45-booking-agent us-west-2/45-booking-agent"
+          - team: sre
+            changed: ${{ needs.changes.outputs.team_sre }}
+            units: "global/25-switch-guard us-east-1/50-fis-drills us-west-2/50-failover us-west-2/55-dashboard"
+    steps:
+      - name: Skip unchanged team
+        if: matrix.changed != 'true'
+        run: echo "No dev Terraform changes for team ${{ matrix.team }}; skipping plan."
+
+      - uses: actions/checkout@v4
+        if: matrix.changed == 'true'
+
+      - uses: hashicorp/setup-terraform@v3
+        if: matrix.changed == 'true'
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Install Terragrunt
+        if: matrix.changed == 'true'
+        run: |
+          curl -fsSL "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64" -o /usr/local/bin/terragrunt
+          chmod +x /usr/local/bin/terragrunt
+
+      - name: Configure AWS OIDC credentials (read-only plan role)
+        if: matrix.changed == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_DEV }}:role/acme-app1-dev-ci-${{ matrix.team }}-plan
+          role-session-name: pr-${{ github.event.pull_request.number }}-${{ matrix.team }}-plan
+
+      - name: Run Terragrunt plan against dev
+        if: matrix.changed == 'true'
+        id: plan
+        env:
+          AWS_ACCOUNT_ID_DEV: ${{ vars.AWS_ACCOUNT_ID_DEV }}
+        run: |
+          set -euo pipefail
+          summary_file="plan-${{ matrix.team }}.txt"
+          : > "$summary_file"
+          for unit in ${{ matrix.units }}; do
+            unit_dir="infra/live/dev/${unit}"
+            if [ -f "${unit_dir}/terragrunt.hcl" ]; then
+              echo "### ${unit}" >> "$summary_file"
+              echo '```' >> "$summary_file"
+              terragrunt --working-dir "${unit_dir}" plan -no-color -input=false | tail -n 60 >> "$summary_file"
+              echo '```' >> "$summary_file"
+            fi
+          done
+
+      - name: Post plan summary to PR
+        if: matrix.changed == 'true' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = `plan-${{ matrix.team }}.txt`;
+            if (!fs.existsSync(path)) return;
+            const content = fs.readFileSync(path, 'utf8').slice(0, 60000);
+            const marker = `<!-- tg-plan-dev-${{ matrix.team }} -->`;
+            const body = `${marker}\n## Terragrunt Plan (\`dev\` — team \`${{ matrix.team }}\`)\n\n${content}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  python-unit-tests:
+    name: Python Unit Tests
+    needs: changes
+    if: needs.changes.outputs.python == 'true' || needs.changes.outputs.runbook == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install pytest
+        run: python3 -m pip install --upgrade pip pytest
+      - name: Run Python unit tests
+        run: pytest -v tests/unit
+
+  java-unit-tests:
+    name: Java Services (mvn verify)
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      - name: Run Maven verify
+        run: |
+          if [ -f services/pom.xml ]; then
+            (cd services && mvn -B verify)
+          else
+            echo "services/pom.xml not yet present (Milestone 3); skipping."
+          fi
+
+  glue-duckdb-tests:
+    name: Glue ETL DuckDB SQL Tests
+    needs: changes
+    if: needs.changes.outputs.glue == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run DuckDB SQL tests
+        run: |
+          if ls glue/booking-daily/test_*.py >/dev/null 2>&1; then
+            python3 -m pip install --upgrade pip pytest duckdb
+            pytest -v glue/booking-daily
+          else
+            echo "Glue DuckDB tests not yet present (Milestone 4); skipping."
+          fi
+
+  flink-local-tests:
+    name: Flink Iceberg Local Pipeline Tests
+    needs: changes
+    if: needs.changes.outputs.flink == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      - name: Run Flink local pipeline tests
+        run: |
+          if [ -f flink/booking-lake/pom.xml ]; then
+            (cd flink/booking-lake && mvn -B verify)
+          else
+            echo "flink/booking-lake/pom.xml not yet present (Milestone 4); skipping."
+          fi

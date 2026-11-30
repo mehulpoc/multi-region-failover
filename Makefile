@@ -74,7 +74,7 @@ test-unit: ## Run all unit test suites (Python, plus Java/DuckDB/Flink when pres
 	@if [ -f services/pom.xml ]; then (cd services && mvn -B test); fi
 	@if [ -f flink/booking-lake/pom.xml ]; then (cd flink/booking-lake && mvn -B test); fi
 
-verify: lint validate test-unit ## Full local verification gate
+verify: lint validate test-tf test-unit ## Full local verification gate
 
 bootstrap-plan: ## Plan per-account bootstrap stack (usage: make bootstrap-plan ENV=dev)
 	cd infra/bootstrap/$(ENV) && $(TERRAFORM) init && $(TERRAFORM) plan
