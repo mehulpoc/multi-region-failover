@@ -1,0 +1,135 @@
+# Multi-Team Code Ownership (PROMPT.md Section 3.1)
+# Replace @acme with your <ORG> GitHub organization when customizing Section 0 placeholders.
+
+# ---------------------------------------------------------------------------
+# Repository Governance, Root Config & CI/CD
+# ---------------------------------------------------------------------------
+*                                                @acme/platform-infra @acme/sre-resiliency
+/.github/                                        @acme/platform-infra @acme/sre-resiliency
+/Makefile                                        @acme/platform-infra @acme/sre-resiliency
+/.tflint.hcl                                     @acme/platform-infra @acme/sre-resiliency
+/infra/bootstrap/                                @acme/platform-infra @acme/sre-resiliency
+/infra/live/root.hcl                             @acme/platform-infra @acme/sre-resiliency
+/infra/live/org.hcl                              @acme/platform-infra @acme/sre-resiliency
+/infra/live/*/env.hcl                            @acme/platform-infra @acme/sre-resiliency
+/infra/live/*/*/region.hcl                       @acme/platform-infra
+
+# ---------------------------------------------------------------------------
+# Platform & Network (@acme/platform-infra)
+# ---------------------------------------------------------------------------
+/infra/live/*/*/00-foundation/                   @acme/platform-infra
+/infra/live/*/global/00-peering-iam/             @acme/platform-infra
+/infra/live/*/global/10-switches-dns/            @acme/platform-infra
+/infra/live/*/us-east-2/loadgen/                 @acme/platform-infra
+/infra/live/_envcommon/foundation.hcl            @acme/platform-infra
+/infra/live/_envcommon/global-peering-iam.hcl    @acme/platform-infra
+/infra/live/_envcommon/global-switches-dns.hcl   @acme/platform-infra
+/infra/live/_envcommon/loadgen.hcl               @acme/platform-infra
+/infra/stacks/foundation/                        @acme/platform-infra
+/infra/stacks/global-peering-iam/                @acme/platform-infra
+/infra/stacks/global-switches-dns/               @acme/platform-infra
+/infra/stacks/loadgen/                           @acme/platform-infra
+/infra/modules/network/                          @acme/platform-infra
+/infra/modules/kms-mrk/                          @acme/platform-infra
+/infra/modules/ecr-replication/                  @acme/platform-infra
+/infra/modules/dns-probe/                        @acme/platform-infra
+/infra/modules/vpc-peering/                      @acme/platform-infra
+/infra/modules/switch-store/                     @acme/platform-infra
+/infra/modules/r53-switch-check/                 @acme/platform-infra
+/infra/modules/r53-failover-record/              @acme/platform-infra
+/infra/modules/application-dns/                  @acme/platform-infra
+/infra/modules/budget/                           @acme/platform-infra
+/loadgen/                                        @acme/platform-infra
+
+# ---------------------------------------------------------------------------
+# Data Platform (@acme/data-platform)
+# ---------------------------------------------------------------------------
+/infra/live/*/*/10-database/                     @acme/data-platform
+/infra/live/*/*/20-streaming/                    @acme/data-platform
+/infra/live/*/*/25-data-lake/                    @acme/data-platform
+/infra/live/*/global/15-documents-crr/           @acme/data-platform
+/infra/live/_envcommon/database.hcl              @acme/data-platform
+/infra/live/_envcommon/streaming.hcl             @acme/data-platform
+/infra/live/_envcommon/data-lake.hcl             @acme/data-platform
+/infra/live/_envcommon/global-documents-crr.hcl  @acme/data-platform
+/infra/stacks/database/                          @acme/data-platform
+/infra/stacks/streaming/                         @acme/data-platform
+/infra/stacks/data-lake/                         @acme/data-platform
+/infra/stacks/global-documents-crr/              @acme/data-platform
+/infra/modules/aurora-global/                    @acme/data-platform
+/infra/modules/secrets-replica/                  @acme/data-platform
+/infra/modules/s3-crr/                           @acme/data-platform
+/infra/modules/msk-cluster/                      @acme/data-platform
+/infra/modules/msk-replicator/                   @acme/data-platform
+/infra/modules/opensearch-domain/                @acme/data-platform
+/infra/modules/elasticache-global/               @acme/data-platform
+/infra/modules/flink-lake/                       @acme/data-platform
+/infra/modules/glue-lake-etl/                    @acme/data-platform
+/flink/booking-lake/                             @acme/data-platform
+/glue/booking-daily/                             @acme/data-platform
+
+# ---------------------------------------------------------------------------
+# Core Booking Services (@acme/booking-services)
+# ---------------------------------------------------------------------------
+/infra/live/*/*/30-messaging/                    @acme/booking-services
+/infra/live/*/*/40-application/                  @acme/booking-services
+/infra/live/*/temporal/namespace/                @acme/booking-services
+/infra/live/_envcommon/messaging.hcl             @acme/booking-services
+/infra/live/_envcommon/application.hcl           @acme/booking-services
+/infra/live/_envcommon/temporal-namespace.hcl    @acme/booking-services
+/infra/stacks/messaging/                         @acme/booking-services
+/infra/stacks/application/                       @acme/booking-services
+/infra/stacks/temporal-namespace/                @acme/booking-services
+/infra/modules/app-messaging/                    @acme/booking-services
+/infra/modules/acm-certificate/                  @acme/booking-services
+/infra/modules/ecs-application/                  @acme/booking-services
+/services/                                       @acme/booking-services
+/lambdas/notices/                                @acme/booking-services
+
+# ---------------------------------------------------------------------------
+# AI & Contact Center (@acme/ai-cx)
+# ---------------------------------------------------------------------------
+/infra/live/*/*/35-ai-platform/                  @acme/ai-cx
+/infra/live/*/*/45-booking-agent/                @acme/ai-cx
+/infra/live/_envcommon/ai-platform.hcl           @acme/ai-cx
+/infra/live/_envcommon/booking-agent.hcl         @acme/ai-cx
+/infra/stacks/ai-platform/                       @acme/ai-cx
+/infra/stacks/booking-agent/                     @acme/ai-cx
+/infra/modules/ai-region/                        @acme/ai-cx
+/infra/modules/booking-agent/                    @acme/ai-cx
+/ai/                                             @acme/ai-cx
+/agents/booking-agent/                           @acme/ai-cx
+/lambdas/agent-tools/                            @acme/ai-cx
+/lambdas/chat-bridge/                            @acme/ai-cx
+/lambdas/memory-replicator/                      @acme/ai-cx
+
+# ---------------------------------------------------------------------------
+# SRE & Resiliency (@acme/sre-resiliency)
+# ---------------------------------------------------------------------------
+/infra/live/*/us-east-1/50-fis-drills/           @acme/sre-resiliency
+/infra/live/*/us-west-2/50-failover/             @acme/sre-resiliency
+/infra/live/*/us-west-2/55-dashboard/            @acme/sre-resiliency
+/infra/live/*/us-west-2/60-drill-readiness/      @acme/sre-resiliency
+/infra/live/*/global/25-switch-guard/            @acme/sre-resiliency
+/infra/live/_envcommon/fis-drills.hcl            @acme/sre-resiliency
+/infra/live/_envcommon/failover.hcl              @acme/sre-resiliency
+/infra/live/_envcommon/dashboard.hcl             @acme/sre-resiliency
+/infra/live/_envcommon/drill-readiness.hcl       @acme/sre-resiliency
+/infra/live/_envcommon/global-switch-guard.hcl   @acme/sre-resiliency
+/infra/stacks/fis-drills/                        @acme/sre-resiliency
+/infra/stacks/failover/                          @acme/sre-resiliency
+/infra/stacks/dashboard/                         @acme/sre-resiliency
+/infra/stacks/drill-readiness/                   @acme/sre-resiliency
+/infra/stacks/global-switch-guard/               @acme/sre-resiliency
+/infra/modules/runbook-lambda/                   @acme/sre-resiliency
+/infra/modules/failover-detection/               @acme/sre-resiliency
+/infra/modules/mwaa-drill-readiness/             @acme/sre-resiliency
+/infra/modules/fis-drill/                        @acme/sre-resiliency
+/infra/modules/switch-guard/                     @acme/sre-resiliency
+/lambdas/runbook/                                @acme/sre-resiliency
+/lambdas/switch-guard/                           @acme/sre-resiliency
+/airflow/                                        @acme/sre-resiliency
+/canaries/                                       @acme/sre-resiliency
+/runbooks/                                       @acme/sre-resiliency
+/tests/                                          @acme/sre-resiliency
+/tools/                                          @acme/sre-resiliency
