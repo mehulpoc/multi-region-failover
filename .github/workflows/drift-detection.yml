@@ -1,0 +1,139 @@
+name: Nightly Terraform Drift Detection
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC across all 5 AWS accounts (Section 5.4).
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Target environment (or 'all')"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - dev
+          - test
+          - qa
+          - stage
+          - prod
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  ORG: acme
+  APP_SHORT: app1
+  STANDBY_REGION: us-west-2
+  AWS_STS_REGIONAL_ENDPOINTS: regional
+  TERRAFORM_VERSION: "1.11.4"
+  TERRAGRUNT_VERSION: "0.77.22"
+
+jobs:
+  drift-check:
+    name: Drift Check (${{ matrix.env }} / ${{ matrix.team }})
+    runs-on: ubuntu-latest
+    if: inputs.env == '' || inputs.env == 'all' || inputs.env == matrix.env
+    environment: ${{ matrix.env }}-plan
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, test, qa, stage, prod]
+        team: [platform, data, booking, ai, sre]
+    steps:
+      - name: Resolve environment account ID
+        id: account
+        run: |
+          case "${{ matrix.env }}" in
+            dev)   acct="${{ vars.AWS_ACCOUNT_ID_DEV }}" ;;
+            test)  acct="${{ vars.AWS_ACCOUNT_ID_TEST }}" ;;
+            qa)    acct="${{ vars.AWS_ACCOUNT_ID_QA }}" ;;
+            stage) acct="${{ vars.AWS_ACCOUNT_ID_STAGE }}" ;;
+            prod)  acct="${{ vars.AWS_ACCOUNT_ID_PROD }}" ;;
+          esac
+          echo "account_id=${acct}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip unconfigured account
+        if: steps.account.outputs.account_id == ''
+        run: echo "AWS_ACCOUNT_ID for ${{ matrix.env }} not configured; skipping drift check."
+
+      - uses: actions/checkout@v4
+        if: steps.account.outputs.account_id != ''
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.account.outputs.account_id != ''
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+
+      - name: Install Terragrunt
+        if: steps.account.outputs.account_id != ''
+        run: |
+          curl -fsSL "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_amd64" -o /usr/local/bin/terragrunt
+          chmod +x /usr/local/bin/terragrunt
+
+      - name: Configure AWS OIDC credentials (read-only plan role)
+        if: steps.account.outputs.account_id != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ steps.account.outputs.account_id }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-${{ matrix.env }}-ci-${{ matrix.team }}-plan
+          role-session-name: drift-${{ matrix.env }}-${{ matrix.team }}
+
+      - name: Run Terragrunt drift plan
+        if: steps.account.outputs.account_id != ''
+        id: drift
+        env:
+          AWS_ACCOUNT_ID_DEV: ${{ vars.AWS_ACCOUNT_ID_DEV }}
+          AWS_ACCOUNT_ID_TEST: ${{ vars.AWS_ACCOUNT_ID_TEST }}
+          AWS_ACCOUNT_ID_QA: ${{ vars.AWS_ACCOUNT_ID_QA }}
+          AWS_ACCOUNT_ID_STAGE: ${{ vars.AWS_ACCOUNT_ID_STAGE }}
+          AWS_ACCOUNT_ID_PROD: ${{ vars.AWS_ACCOUNT_ID_PROD }}
+        run: |
+          set -euo pipefail
+          case "${{ matrix.team }}" in
+            platform) units="us-east-1/00-foundation us-west-2/00-foundation global/00-peering-iam global/10-switches-dns" ;;
+            data)     units="us-east-1/10-database us-west-2/10-database global/15-documents-crr" ;;
+            booking)  units="us-east-1/30-messaging us-west-2/30-messaging us-east-1/40-application us-west-2/40-application" ;;
+            ai)       units="us-east-1/35-ai-platform us-west-2/35-ai-platform us-east-1/45-booking-agent us-west-2/45-booking-agent" ;;
+            sre)      units="global/25-switch-guard us-east-1/50-fis-drills us-west-2/50-failover us-west-2/55-dashboard us-west-2/60-drill-readiness" ;;
+          esac
+
+          drifted=""
+          for unit in $units; do
+            dir="infra/live/${{ matrix.env }}/${unit}"
+            if [ ! -f "${dir}/terragrunt.hcl" ]; then
+              continue
+            fi
+            set +e
+            terragrunt --working-dir "${dir}" plan -detailed-exitcode -no-color -input=false >/tmp/plan.out 2>&1
+            rc=$?
+            set -e
+            if [ "$rc" -eq 2 ]; then
+              drifted="${drifted} ${unit}"
+              echo "::warning title=Drift detected in ${{ matrix.env }}/${unit}::Infrastructure drift detected."
+            elif [ "$rc" -ne 0 ]; then
+              cat /tmp/plan.out
+              exit "$rc"
+            fi
+          done
+          echo "drifted=${drifted}" >> "$GITHUB_OUTPUT"
+
+      - name: Notify SNS / Slack on drift
+        if: steps.account.outputs.account_id != '' && steps.drift.outputs.drifted != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_DRIFT_WEBHOOK_URL }}
+          SNS_TOPIC_ARN: ${{ vars.DRIFT_ALERT_SNS_TOPIC_ARN }}
+        run: |
+          set -euo pipefail
+          msg="Terraform drift detected in env=${{ matrix.env }} team=${{ matrix.team }} units:${{ steps.drift.outputs.drifted }} (run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${SNS_TOPIC_ARN}" ]; then
+            aws sns publish --region "${STANDBY_REGION}" --topic-arn "${SNS_TOPIC_ARN}" --subject "[Drift] ${{ matrix.env }}/${{ matrix.team }}" --message "$msg"
+          fi
+          if [ -n "${SLACK_WEBHOOK_URL}" ]; then
+            curl -fsSL -X POST -H 'Content-type: application/json' \
+              --data "{\"text\":\"${msg}\"}" "${SLACK_WEBHOOK_URL}" >/dev/null
+          fi
+          exit 1

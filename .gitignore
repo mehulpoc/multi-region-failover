@@ -221,3 +221,70 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Terraform & Terragrunt (never commit state, plans, caches, or real tfvars)
+# ---------------------------------------------------------------------------
+**/.terraform/
+**/.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.json
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+.terraform.lock.hcl
+infra/live/**/backend.tf
+infra/live/**/provider.tf
+infra/live/**/versions_override.tf
+
+# ---------------------------------------------------------------------------
+# Secrets & Credentials
+# ---------------------------------------------------------------------------
+*.pem
+*.key
+*.p12
+*.jks
+.aws/
+secrets.json
+secrets.yaml
+secrets.yml
+
+# ---------------------------------------------------------------------------
+# Java / Maven & Flink artifacts
+# ---------------------------------------------------------------------------
+**/target/
+*.jar
+*.war
+*.class
+
+# ---------------------------------------------------------------------------
+# Node.js / Canaries & k6
+# ---------------------------------------------------------------------------
+**/node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ---------------------------------------------------------------------------
+# Lambda build zips & generated chaos test reports
+# ---------------------------------------------------------------------------
+dist/
+*.zip
+reports/*.md
+reports/*.json
+!reports/.gitkeep
+
+# ---------------------------------------------------------------------------
+# macOS / OS
+# ---------------------------------------------------------------------------
+.DS_Store

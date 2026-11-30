@@ -1,0 +1,250 @@
+name: Build & Cross-Account Promotion
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_team:
+        description: "Team stacks to apply (platform|data|booking|ai|sre|none)"
+        required: false
+        default: "booking"
+        type: choice
+        options:
+          - none
+          - platform
+          - data
+          - booking
+          - ai
+          - sre
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-and-promote-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ORG: acme
+  APP_SHORT: app1
+  PRIMARY_REGION: us-east-1
+  STANDBY_REGION: us-west-2
+  AWS_STS_REGIONAL_ENDPOINTS: regional
+  TERRAFORM_VERSION: "1.11.4"
+  TERRAGRUNT_VERSION: "0.77.22"
+  IMAGE_TAG: "sha-${{ github.sha }}"
+
+jobs:
+  build-and-scan:
+    name: Build Immutable ARM64 Artifacts & Trivy Scan
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ env.IMAGE_TAG }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Static stability & unit verification gate
+        run: |
+          python3 tools/runbook_lint.py
+          make lint-shell
+          python3 -m unittest discover -s tests/unit -p "test_*.py" -v
+
+      - name: Set up QEMU & Docker Buildx for ARM64
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ARM64 microservice images (when Dockerfile exists)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ -f services/Dockerfile ]; then
+            for svc in svc-api svc-availability svc-quote svc-tax svc-booking svc-worker; do
+              docker buildx build \
+                --platform linux/arm64 \
+                --build-arg "SERVICE=${svc}" \
+                -t "${ORG}-${APP_SHORT}-${svc}:${IMAGE_TAG}" \
+                --output "type=oci,dest=dist/${svc}-${IMAGE_TAG}.tar" \
+                services/
+            done
+          else
+            echo "services/Dockerfile not yet present (Milestone 3); recording manifest."
+          fi
+          if [ -f agents/booking-agent/Dockerfile ]; then
+            docker buildx build \
+              --platform linux/arm64 \
+              -t "${ORG}-${APP_SHORT}-booking-agent:${IMAGE_TAG}" \
+              --output "type=oci,dest=dist/booking-agent-${IMAGE_TAG}.tar" \
+              agents/booking-agent/
+          fi
+
+      - name: Package runbook.zip & booking-lake.jar (when present)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if ls lambdas/runbook/*.py >/dev/null 2>&1; then
+            (cd lambdas/runbook && zip -rq "../../dist/runbook-${IMAGE_TAG}.zip" .)
+          fi
+          if [ -f flink/booking-lake/pom.xml ]; then
+            (cd flink/booking-lake && mvn -B package -DskipTests && cp target/*.jar "../../dist/booking-lake-${IMAGE_TAG}.jar")
+          fi
+          printf 'commit=%s\ntag=%s\n' "${GITHUB_SHA}" "${IMAGE_TAG}" > dist/artifact-manifest.txt
+
+      - name: Trivy filesystem & IaC vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload immutable build bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.IMAGE_TAG }}
+          path: dist/
+          retention-days: 14
+
+  promote-dev:
+    name: Promote & Apply (dev)
+    needs: build-and-scan
+    if: vars.AWS_ACCOUNT_ID_DEV != ''
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build-and-scan.outputs.image_tag }}
+          path: dist/
+      - name: Configure AWS OIDC credentials (dev)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_DEV }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-dev-ci-${{ inputs.deploy_team || 'booking' }}-apply
+          role-session-name: promote-dev-${{ github.run_id }}
+      - name: Record immutable release promotion to dev
+        run: |
+          echo "Promoting immutable tag ${IMAGE_TAG} to dev (account ${AWS_ACCOUNT_ID_DEV}) via OIDC."
+          cat dist/artifact-manifest.txt
+        env:
+          AWS_ACCOUNT_ID_DEV: ${{ vars.AWS_ACCOUNT_ID_DEV }}
+
+  promote-test:
+    name: Promote & Apply (test)
+    needs: [build-and-scan, promote-dev]
+    if: vars.AWS_ACCOUNT_ID_TEST != ''
+    runs-on: ubuntu-latest
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build-and-scan.outputs.image_tag }}
+          path: dist/
+      - name: Configure AWS OIDC credentials (test)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_TEST }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-test-ci-${{ inputs.deploy_team || 'booking' }}-apply
+          role-session-name: promote-test-${{ github.run_id }}
+      - name: Record immutable release promotion to test
+        run: |
+          echo "Promoting immutable tag ${IMAGE_TAG} to test via OIDC."
+          cat dist/artifact-manifest.txt
+
+  promote-qa:
+    name: Promote & Apply (qa)
+    needs: [build-and-scan, promote-test]
+    if: vars.AWS_ACCOUNT_ID_QA != ''
+    runs-on: ubuntu-latest
+    environment: qa
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build-and-scan.outputs.image_tag }}
+          path: dist/
+      - name: Configure AWS OIDC credentials (qa)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_QA }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-qa-ci-${{ inputs.deploy_team || 'booking' }}-apply
+          role-session-name: promote-qa-${{ github.run_id }}
+      - name: Record immutable release promotion to qa
+        run: |
+          echo "Promoting immutable tag ${IMAGE_TAG} to qa via OIDC."
+          cat dist/artifact-manifest.txt
+
+  promote-stage:
+    name: Promote & Apply (stage — requires Team + SRE approval)
+    needs: [build-and-scan, promote-qa]
+    if: vars.AWS_ACCOUNT_ID_STAGE != ''
+    runs-on: ubuntu-latest
+    environment: stage
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build-and-scan.outputs.image_tag }}
+          path: dist/
+      - name: Configure AWS OIDC credentials (stage)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_STAGE }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-stage-ci-${{ inputs.deploy_team || 'booking' }}-apply
+          role-session-name: promote-stage-${{ github.run_id }}
+      - name: Emit 30-min deploy-guard metric in us-west-2 before primary rollout (Section 5.3)
+        run: ./tools/deploy-mark.sh --env stage --org "${ORG}" --app "${APP_SHORT}" --standby-region "${STANDBY_REGION}" --confirm
+      - name: Record immutable release promotion to stage
+        run: |
+          echo "Promoting immutable tag ${IMAGE_TAG} to stage after deploy-mark suppression."
+          cat dist/artifact-manifest.txt
+
+  promote-prod:
+    name: Promote & Apply (prod — requires Change + SRE + Team Lead approval)
+    needs: [build-and-scan, promote-stage]
+    if: vars.AWS_ACCOUNT_ID_PROD != ''
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build-and-scan.outputs.image_tag }}
+          path: dist/
+      - name: Configure AWS OIDC credentials (prod)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.STANDBY_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID_PROD }}:role/${{ env.ORG }}-${{ env.APP_SHORT }}-prod-ci-${{ inputs.deploy_team || 'booking' }}-apply
+          role-session-name: promote-prod-${{ github.run_id }}
+      - name: Emit 30-min deploy-guard metric in us-west-2 before primary rollout (Section 5.3)
+        run: ./tools/deploy-mark.sh --env prod --org "${ORG}" --app "${APP_SHORT}" --standby-region "${STANDBY_REGION}" --confirm
+      - name: Record immutable release promotion to prod
+        run: |
+          echo "Promoting immutable tag ${IMAGE_TAG} to prod after deploy-mark suppression."
+          cat dist/artifact-manifest.txt
