@@ -71,6 +71,7 @@ test-unit: ## Run all unit test suites (Python, plus Java/DuckDB/Flink when pres
 	else \
 	  $(PYTHON) -m unittest discover -s tests/unit -p "test_*.py" -v; \
 	fi
+	@if [ -f glue/booking-daily/test_booking_daily.py ]; then $(PYTHON) -m unittest glue/booking-daily/test_booking_daily.py -v; fi
 	@if [ -f services/pom.xml ]; then (cd services && mvn -B test); fi
 	@if [ -f flink/booking-lake/pom.xml ]; then (cd flink/booking-lake && mvn -B test); fi
 
