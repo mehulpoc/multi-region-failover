@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Hotel Booking — Multi-Region Failover UI</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    .card { border: 1px solid #d1d5db; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: 600; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Acme Hotel Booking</h1>
+  <div class="card" id="status-panel">
+    <h2>Live Multi-Region Status</h2>
+    <p>Serving Region: <span class="badge" id="region">loading...</span></p>
+    <p>Aurora Role: <span class="badge" id="aurora-role">loading...</span></p>
+    <p>Latch: <span class="badge" id="latch">loading...</span></p>
+  </div>
+  <div class="card">
+    <h2>Book a Stay (Stripe Manual-Capture + Idempotent Saga)</h2>
+    <p>Use <code>POST /api/payments/intents</code> followed by <code>POST /api/bookings</code> with an <code>Idempotency-Key</code> header.</p>
+  </div>
+  <script>
+    fetch("/api/status").then(r => r.json()).then(d => {
+      document.getElementById("region").textContent = d.region + " (" + d.regionRole + ")";
+      document.getElementById("aurora-role").textContent = d.auroraRole;
+      document.getElementById("latch").textContent = d.latchState;
+    }).catch(() => {});
+  </script>
+</body>
+</html>
