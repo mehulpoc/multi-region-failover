@@ -123,6 +123,7 @@ class TestDocsAndMilestone8Gate(unittest.TestCase):
         doc_files = [
             REPO_ROOT / "README.md",
             REPO_ROOT / "docs" / "DESIGN.md",
+            REPO_ROOT / "docs" / "TERRAFORM_DESIGN.md",
             REPO_ROOT / "docs" / "ARCHITECTURE.md",
             REPO_ROOT / "docs" / "RUNBOOK.md",
             REPO_ROOT / "docs" / "COST.md",
