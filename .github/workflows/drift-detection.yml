@@ -90,6 +90,9 @@ jobs:
           AWS_ACCOUNT_ID_QA: ${{ vars.AWS_ACCOUNT_ID_QA }}
           AWS_ACCOUNT_ID_STAGE: ${{ vars.AWS_ACCOUNT_ID_STAGE }}
           AWS_ACCOUNT_ID_PROD: ${{ vars.AWS_ACCOUNT_ID_PROD }}
+          IAC_STATE_BACKEND: ${{ vars.IAC_STATE_BACKEND || 's3-native' }}
+          HCP_ORGANIZATION: ${{ vars.HCP_ORGANIZATION || 'acme' }}
+          TF_TOKEN_app_terraform_io: ${{ secrets.TF_TOKEN_APP_TERRAFORM_IO }}
         run: |
           set -euo pipefail
           case "${{ matrix.team }}" in

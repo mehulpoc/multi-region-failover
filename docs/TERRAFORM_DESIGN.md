@@ -269,21 +269,25 @@ required_providers {
 ```
 The calling global stacks pass `providers = { aws.primary = aws.primary, aws.standby = aws.standby }`.
 
-### Native S3 State Locking (`use_lockfile = true`)
-Terraform `>= 1.11.0` supports S3 conditional-write locking natively. `infra/live/root.hcl` configures:
-```hcl
-remote_state {
-  backend = "s3"
-  config = {
-    bucket       = local.state_bucket
-    key          = local.state_key
-    region       = local.standby_region   # us-west-2 for static stability!
-    encrypt      = true
-    use_lockfile = true
-  }
-}
+### Dual Remote State Backends (`s3-native` Default & `hcp-terraform` Optional)
+`infra/live/org.hcl` and `infra/live/root.hcl` support **both** remote state backends out of the box via a single toggle (`IAC_STATE_BACKEND`, defaulting to `"s3-native"`):
+
+| Mode | Trigger | Generated `backend.tf` | Bootstrap Needed |
+| --- | --- | --- | --- |
+| **`s3-native` *(default)*** | `IAC_STATE_BACKEND=s3-native` (or unset) | `backend "s3"` in **`us-west-2`** with `encrypt = true` and `use_lockfile = true` (zero DynamoDB dependency; zero external SaaS dependency during `us-east-1` outages) | `make bootstrap-apply ENV=dev` (creates `us-west-2` state bucket + KMS + 10 OIDC roles) |
+| **`hcp-terraform` *(optional)*** | `IAC_STATE_BACKEND=hcp-terraform` + `HCP_ORGANIZATION=<org>` + `TF_TOKEN_app_terraform_io` | `cloud { organization = ... workspaces { name = "<org>-<app_short>-<env>-<region>-<layer>" } }` | `make bootstrap-apply ENV=dev IAC_STATE_BACKEND=hcp-terraform` (skips S3 state bucket, creates 10 OIDC roles) **+** `make hcp-bootstrap-apply ENV=dev HCP_ORGANIZATION=<org>` (`infra/bootstrap/hcp-workspaces/`, creates HCP Project + 26 non-prod / 25 prod workspaces in `local` execution mode) |
+
+```bash
+# Default (s3-native in us-west-2 with native S3 lockfile):
+make tg-plan  ENV=dev STACK=us-east-1/00-foundation
+make tg-apply ENV=dev STACK=us-east-1/00-foundation
+
+# Optional (HCP Terraform workspaces with Terragrunt + GitHub/local execution):
+export TF_TOKEN_app_terraform_io="<your-hcp-token>"
+make hcp-bootstrap-apply ENV=dev HCP_ORGANIZATION=my-org
+make tg-plan  ENV=dev STACK=us-east-1/00-foundation IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=my-org
+make tg-apply ENV=dev STACK=us-east-1/00-foundation IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=my-org
 ```
-This eliminates legacy DynamoDB lock tables altogether while keeping state locking resilient in `us-west-2`.
 
 ---
 

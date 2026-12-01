@@ -16,8 +16,8 @@ Before automatic or manual failover runs, the runbook engine (`lambdas/runbook/f
 
 | Gate | Location | Behavior |
 | --- | --- | --- |
-| **Auto-Failover Arming** | SSM `/<ORG>/<APP>/<ENV>/us-west-2/failover/armed` (`true`/`false`) | Blocks automatic alarm triggers when disarmed (`false` by default in `dev`/`test`/`qa`; `true` in `stage`/`prod`) |
-| **Failover Latch** | S3 `latch/<app>` (`LATCH=ENGAGED` / `LATCH=CLEAR`) | Set on APP-scope failover; blocks repeated failover or automated bounce-back until human failback clears it |
+| **Auto-Failover Arming** | SSM `/<ORG>/<APP>/<ENV>/us-west-2/runbook/auto-failover` (`true`/`false`) | Blocks automatic alarm triggers when disarmed (`false` by default in `dev`/`test`/`qa`; `true` in `stage`/`prod`) |
+| **Failover Latch** | S3 `latch/<app>` (`LATCH=SET` / `LATCH=CLEAR`) | Set on APP-scope failover; blocks repeated failover or automated bounce-back until human failback clears it |
 | **Deploy Guard** | CloudWatch metric `DeploymentStarted` (30-min window) | Emitted via `tools/deploy-mark.sh` before `us-east-1` rollouts; suppresses automatic failover during deployments |
 | **Standby Health** | `self-canary` & standby readiness check (Step 1) | Refuses failover if `us-west-2` itself is unhealthy |
 | **Data-Loss Gate** | Step 2 (`planned=true` vs `allow_data_loss=true`) | Planned switchover requires RPO = 0; unplanned failover requires explicit `allowDataLoss=true` |
@@ -47,7 +47,7 @@ Every step is idempotent and recorded in S3 (`runs/<app>/current.json` lock + `r
 | --- | --- | --- |
 | 1 | `standby_healthy` | Verify `us-west-2` standby ingress & `/health/ready` across all 6 services |
 | 2 | `data_loss_gate` | Validate RPO = 0 for planned switchover, or require `allowDataLoss=true` for unplanned failover |
-| 3 | `set_latch` | Write `LATCH=ENGAGED` to `us-west-2` S3 bucket (`latch/<app>`) |
+| 3 | `set_latch` | Write `LATCH=SET` to `us-west-2` S3 bucket (`latch/<app>`) |
 | 4 | `warm_up` | Scale standby ECS services to active desired counts, set SSM `workers/temporal=on`, start standby Flink app (without snapshot), and call Glue `StartTrigger` for `booking_daily` |
 | 5 | `aurora` | Planned: `SwitchoverGlobalCluster` (fallback `FailoverGlobalCluster(Switchover=true)`). Unplanned: `FailoverGlobalCluster(AllowDataLoss=true)` |
 | 6 | `write_path` | Run temp-table write probe through `us-west-2` RDS Proxy for up to 90 s; write SSM `db/write-path=proxy` on success, else `cluster` |
@@ -79,7 +79,7 @@ Every step is idempotent and recorded in S3 (`runs/<app>/current.json` lock + `r
 Isolates a single impaired microservice (e.g., `svc-booking`) to `us-west-2` while Aurora writer, Kafka, ElastiCache, and all other 5 services stay in `us-east-1`. Standby writes route transparently back to the `us-east-1` primary writer via Aurora Global Write Forwarding.
 
 ### Exact 6-Step Sequence (No Latch, No Aurora/Kafka/Cache Move)
-1. `standby_healthy` → 2. `warm_up` (target service only) → 3. `write_path` (`cluster`) → 4. `enable_consumers` → 5. `switch_off` (`switch/<app>/us-east-1/<service>` = `STATE=OFF`) → 6. `verify`.
+1. `standby_healthy` → 2. `warm_up` (target service only) → 3. `write_path` (`cluster`) → 4. `enable_consumers` → 5. `switch_off` (`switch/<app>/<service>/us-east-1` = `STATE=OFF`) → 6. `verify`.
 
 ```bash
 # Dry-run
@@ -177,3 +177,33 @@ python3 tests/scenarios/t9_t10_auto_fis_drill.py --env stage --confirm
 | **T18** | `t18_temporal_saga_failover.py` | Temporal `BookingSaga` across APP + namespace failover; 0 duplicates, 0 stuck `PENDING` |
 | **T19** | `t19_lake_etl_switchover.py` | Standby Flink & Glue trigger started; 0 duplicate rows; `booking_daily` matches `booking_events` |
 | **TP5** | `tp5_temporal_namespace_failover.py` | Temporal Cloud namespace failover & clean failback |
+
+---
+
+## 7. Terraform State & Emergency IaC Access (`s3-native` vs `hcp-terraform`)
+
+Runtime failover and failback (`lambdas/runbook/` and `runbooks/*.sh`) **never** invoke Terraform or depend on any IaC state backend. If an operator needs to inspect or apply infrastructure state post-incident, use the backend selected for the environment (see [TERRAFORM_DESIGN.md](TERRAFORM_DESIGN.md)):
+
+### `s3-native` Mode (Default — Recommended)
+- State files live in **`us-west-2`** at `s3://<org>-<app_short>-<env>-tfstate-<account_id>/<region>/<layer>/terraform.tfstate` with native S3 lockfiles (`*.tflock`).
+- Remains fully accessible during a total `us-east-1` outage with zero external SaaS dependency:
+  ```bash
+  export AWS_STS_REGIONAL_ENDPOINTS=regional
+  make tg-plan ENV=stage STACK=us-west-2/50-failover
+  ```
+- To inspect or clear an orphaned lock after a crashed CI runner:
+  ```bash
+  # Inspect lock object in us-west-2
+  aws s3 ls "s3://acme-app1-stage-tfstate-${AWS_ACCOUNT_ID_STAGE}/us-west-2/50-failover/" --region us-west-2
+  # Prefer Terraform force-unlock with the Lock ID reported by Terragrunt
+  terragrunt --working-dir infra/live/stage/us-west-2/50-failover force-unlock <LOCK_ID>
+  ```
+
+### `hcp-terraform` Mode (Optional)
+- State and locks are stored in HCP Terraform workspaces named `<org>-<app_short>-<env>-<region>-<layer>` (e.g., `acme-app1-stage-us-west-2-50-failover`).
+- Supply `IAC_STATE_BACKEND=hcp-terraform`, `HCP_ORGANIZATION`, and `TF_TOKEN_app_terraform_io`:
+  ```bash
+  export TF_TOKEN_app_terraform_io="<your-hcp-token>"
+  make tg-plan ENV=stage STACK=us-west-2/50-failover IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=<your-hcp-org>
+  ```
+- Stale workspace locks can be unlocked in the HCP Terraform UI (**Workspace → Settings → Locking**) or via `terragrunt force-unlock`.

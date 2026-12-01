@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and supply TFE_TOKEN in your shell when using hcp-terraform mode.
+org              = "acme"
+app_short        = "app1"
+env              = "dev"
+hcp_organization = "your-hcp-org"
+execution_mode   = "local"
