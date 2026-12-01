@@ -85,11 +85,22 @@ class TestMultiAccountGovernance(unittest.TestCase):
                     )
 
     def test_root_hcl_enforces_native_lockfile_and_mandatory_tags(self) -> None:
+        org_hcl = (REPO_ROOT / "infra" / "live" / "org.hcl").read_text(encoding="utf-8")
         root_hcl = (REPO_ROOT / "infra" / "live" / "root.hcl").read_text(encoding="utf-8")
+        # Default backend is s3-native, with hcp-terraform available as a runtime toggle.
+        self.assertIn('get_env("IAC_STATE_BACKEND", "s3-native")', org_hcl)
+        self.assertIn('backend "s3"', root_hcl)
         self.assertIn("use_lockfile = true", root_hcl)
+        self.assertIn('local.iac_state_backend == "hcp-terraform"', root_hcl)
+        self.assertIn("cloud {", root_hcl)
+        self.assertIn("hcp_workspace_name", root_hcl)
         self.assertIn('required_version = ">= 1.11.0"', root_hcl)
         for tag in ("project", "app", "env", "team", "region-role", "managed-by"):
             self.assertIn(f"{tag}", root_hcl)
+        self.assertTrue(
+            (REPO_ROOT / "infra" / "bootstrap" / "hcp-workspaces" / "main.tf").is_file(),
+            "Missing optional infra/bootstrap/hcp-workspaces/main.tf",
+        )
 
 
 class TestCodeownersAndWorkflows(unittest.TestCase):

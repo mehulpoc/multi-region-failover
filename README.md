@@ -19,11 +19,11 @@ Every component in this repository enforces six strict architectural guarantees:
    - CloudWatch composite alarm invokes the failover Lambda directly.
    - Glue ETL uses a native Glue `SCHEDULED` trigger; durable booking sagas use Temporal Cloud; nightly drill readiness runs on MWAA (Airflow 2.10).
 4. **Latch & Human-Gated Failback**
-   - APP-scope failover sets `LATCH=ENGAGED` in S3 to prevent automated bounce-back; `STATE=ON` is permitted **only** inside [lambdas/runbook/failback.py](lambdas/runbook/failback.py) (enforced by linter rule `SS004`).
+   - APP-scope failover sets `LATCH=SET` in S3 (`latch/<app>`) to prevent automated bounce-back; `STATE=ON` is permitted **only** inside [lambdas/runbook/failback.py](lambdas/runbook/failback.py) (enforced by linter rule `SS004`).
 5. **Dual-Region Switch Guard**
    - [lambdas/switch-guard/handler.py](lambdas/switch-guard/handler.py) monitors S3 switch updates in both Regions, immediately pages on-call if both Regions ever read `STATE=OFF`, and holds zero write permissions.
-6. **Multi-Account Isolation & Zero Committed Secrets**
-   - Five isolated AWS accounts (`dev`, `test`, `qa`, `stage`, `prod`) with non-overlapping VPC CIDRs, per-team GitHub OIDC roles, S3 native state locking (`use_lockfile = true`), and zero real AWS account IDs or credentials in version control.
+6. **Multi-Account Isolation, Dual State Backends & Zero Committed Secrets**
+   - Five isolated AWS accounts (`dev`, `test`, `qa`, `stage`, `prod`) with non-overlapping VPC CIDRs, per-team GitHub OIDC roles, dual Terraform state backend support (**`s3-native`** in `us-west-2` with `use_lockfile = true` by default, or optional **`hcp-terraform`** via `IAC_STATE_BACKEND=hcp-terraform`), and zero real AWS account IDs or credentials in version control.
 
 ---
 
@@ -31,6 +31,8 @@ Every component in this repository enforces six strict architectural guarantees:
 
 | Document | Scope |
 | --- | --- |
+| [docs/DESIGN.md](docs/DESIGN.md) | Comprehensive full-repository technical design document covering every module, stack, microservice, Lambda, streaming/lake pipeline, AI/Connect flow, runbook engine, CI/CD workflow, and trade-off |
+| [docs/TERRAFORM_DESIGN.md](docs/TERRAFORM_DESIGN.md) | Deep-dive Terraform & Terragrunt infrastructure design guide: 4-layer code rationale, file-by-file execution trace, exact 12-wave stack creation order per environment, and DAG cycle-breaking patterns |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System topology, Route 53 inverted-switch mechanics, Terragrunt DAG & decoupling rules, microservices, data/streaming/lake, Temporal, AI/Connect, and detection architecture |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Step-by-step operator playbooks for automatic/planned failover (12 steps), service failover (6 steps), human-gated failback (13 steps), break-glass CLIs, incident recovery, and chaos drills |
 | [docs/COST.md](docs/COST.md) | Per-environment AWS Budgets, monthly component cost model, active vs warm-standby cost controls, and non-prod FinOps recommendations |
@@ -59,7 +61,8 @@ Every component in this repository enforces six strict architectural guarantees:
 │   ├── CODEOWNERS                       # 5-team ownership (platform, data, booking, ai, sre)
 │   └── workflows/                       # OIDC pr-ci.yml, build-and-promote.yml, drift-detection.yml
 ├── infra/
-│   ├── bootstrap/<env>/                 # Per-account state bucket + 10 least-privilege OIDC team roles
+│   ├── bootstrap/<env>/                 # Per-account us-west-2 S3 state bucket + 10 least-privilege OIDC team roles
+│   ├── bootstrap/hcp-workspaces/        # Optional HCP Terraform project + per-stack workspaces (hcp-terraform mode)
 │   ├── modules/                         # 29 reusable Terraform modules (each with tests/*.tftest.hcl)
 │   ├── stacks/                          # 18 composable service/global stacks
 │   └── live/                            # Terragrunt root.hcl, org.hcl, _envcommon/, dev..prod/
@@ -76,7 +79,7 @@ Every component in this repository enforces six strict architectural guarantees:
 ├── tests/
 │   ├── unit/                            # Python unit test suites (governance, linter, lambdas, runbook, scenarios)
 │   └── scenarios/                       # Phase 2 + T1–T19 + TP5 dry-run-by-default chaos drivers + run_all.py
-├── docs/                                # ARCHITECTURE.md, RUNBOOK.md, COST.md
+├── docs/                                # DESIGN.md, TERRAFORM_DESIGN.md, ARCHITECTURE.md, RUNBOOK.md, COST.md
 └── Makefile                             # Unified lint, validate, test-tf, test-unit, verify, and Terragrunt helpers
 ```
 
@@ -96,21 +99,39 @@ make verify
 ```
 `make verify` runs:
 1. `make lint` — `terraform fmt -check -recursive infra/`, `python3 tools/runbook_lint.py`, and `bash -n` on all shell scripts in `tools/` and `runbooks/`.
-2. `make validate` — `terraform init -backend=false && terraform validate` across all 51 Terraform directories (bootstrap, modules, and stacks).
-3. `make test-tf` — `terraform test` across all 31 module/stack `.tftest.hcl` test suites using `mock_provider`.
+2. `make validate` — `terraform init -backend=false && terraform validate` across all 52 Terraform directories (bootstrap, optional HCP workspaces, modules, and stacks).
+3. `make test-tf` — `terraform test` across all 32 module/stack `.tftest.hcl` test suites using `mock_provider`.
 4. `make test-unit` — Python unit tests (`tests/unit/`), Glue rolling-3-day SQL test (`glue/booking-daily/test_booking_daily.py`), Java 21 Spring Boot services (`services/pom.xml`), and Flink Iceberg local pipeline (`flink/booking-lake/pom.xml`).
 
 ### 2. Bootstrap an AWS Account & Deploy Stacks (Acyclic DAG Order)
+
+#### Option A — `s3-native` Backend (Default, Recommended for Static Stability)
 ```bash
-# Step 0: Bootstrap remote state + per-team GitHub OIDC roles (once per account)
+# Step 0: Bootstrap us-west-2 S3 remote state bucket + 10 GitHub OIDC team roles (once per account)
 export AWS_ACCOUNT_ID_DEV=111122223333   # Replace with your real dev account ID
-make bootstrap-plan ENV=dev
+make bootstrap-plan  ENV=dev
 make bootstrap-apply ENV=dev
 
-# Step 1..12: Apply stacks in exact acyclic order via Terragrunt
-# See docs/ARCHITECTURE.md for the complete 12-step bring-up & reverse teardown order
+# Step 1..12: Apply stacks in exact acyclic wave order via Terragrunt
+# See docs/TERRAFORM_DESIGN.md for all 12 waves & reverse teardown order
 make tg-plan  ENV=dev STACK=us-east-1/00-foundation
 make tg-apply ENV=dev STACK=us-east-1/00-foundation
+```
+
+#### Option B — `hcp-terraform` Backend (Optional)
+```bash
+export AWS_ACCOUNT_ID_DEV=111122223333   # Replace with your real dev account ID
+export TF_TOKEN_app_terraform_io="<your-hcp-token>"
+
+# Step 0a: Create 10 GitHub OIDC team roles in AWS (skips creating S3 state bucket)
+make bootstrap-apply     ENV=dev IAC_STATE_BACKEND=hcp-terraform
+
+# Step 0b: Create HCP Terraform Project + per-stack workspaces (26 non-prod / 25 prod)
+make hcp-bootstrap-apply ENV=dev HCP_ORGANIZATION=<your-hcp-org>
+
+# Step 1..12: Deploy stacks using HCP Terraform remote state
+make tg-plan  ENV=dev STACK=us-east-1/00-foundation IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=<your-hcp-org>
+make tg-apply ENV=dev STACK=us-east-1/00-foundation IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=<your-hcp-org>
 ```
 
 ### 3. Dry-Run Verification Scenarios
