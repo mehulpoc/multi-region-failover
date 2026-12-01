@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import sys
@@ -10,9 +11,13 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "lambdas" / "switch-guard"))
-
-import handler as switch_guard  # noqa: E402
+_SPEC = importlib.util.spec_from_file_location(
+    "switch_guard_handler", REPO_ROOT / "lambdas" / "switch-guard" / "handler.py"
+)
+assert _SPEC is not None and _SPEC.loader is not None
+switch_guard = importlib.util.module_from_spec(_SPEC)
+sys.modules[_SPEC.name] = switch_guard
+_SPEC.loader.exec_module(switch_guard)
 
 
 class FakeReadOnlyS3:
