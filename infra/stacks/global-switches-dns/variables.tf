@@ -55,8 +55,14 @@ variable "standby_vpc_id" {
   type        = string
 }
 
+variable "primary_paging_topic_arn" {
+  description = "Primary Region (us-east-1) SNS paging topic ARN for Route 53 sentinel readability alarms."
+  type        = string
+  default     = ""
+}
+
 variable "standby_paging_topic_arn" {
-  description = "Standby Region SNS paging topic ARN for sentinel health alerts."
+  description = "Standby Region SNS paging topic ARN for standby alerts and Phase 2 alarm child."
   type        = string
 }
 

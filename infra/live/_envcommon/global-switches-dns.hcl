@@ -34,6 +34,7 @@ dependency "foundation_standby" {
 inputs = {
   primary_vpc_id           = dependency.foundation_primary.outputs.vpc_id
   standby_vpc_id           = dependency.foundation_standby.outputs.vpc_id
+  primary_paging_topic_arn = dependency.foundation_primary.outputs.paging_topic_arn
   standby_paging_topic_arn = dependency.foundation_standby.outputs.paging_topic_arn
   enable_application_dns   = local.env_vars.locals.enable_application_dns
 }

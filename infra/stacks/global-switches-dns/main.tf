@@ -118,6 +118,7 @@ resource "aws_cloudwatch_metric_alarm" "primary_bucket_sentinel_unreadable" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
+  alarm_actions       = var.primary_paging_topic_arn != "" ? [var.primary_paging_topic_arn] : []
 
   dimensions = {
     HealthCheckId = module.primary_bucket_sentinel.health_check_id
@@ -137,6 +138,7 @@ resource "aws_cloudwatch_metric_alarm" "standby_bucket_sentinel_unreadable" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
+  alarm_actions       = var.primary_paging_topic_arn != "" ? [var.primary_paging_topic_arn] : []
 
   dimensions = {
     HealthCheckId = module.standby_bucket_sentinel.health_check_id
@@ -277,4 +279,29 @@ module "application_dns" {
   standby_nlb_zone_id              = var.enable_application_dns ? data.aws_ssm_parameter.standby_nlb_zone[0].value : null
   standby_alb_dns_name             = var.enable_application_dns ? data.aws_ssm_parameter.standby_alb_dns[0].value : null
   standby_alb_zone_id              = var.enable_application_dns ? data.aws_ssm_parameter.standby_alb_zone[0].value : null
+}
+
+# -----------------------------------------------------------------------------
+# 6. SSM Contract Publications in Standby Control-Plane Region (Section 2.2)
+# -----------------------------------------------------------------------------
+
+resource "aws_ssm_parameter" "public_zone_id" {
+  provider = aws.standby
+  name     = "${local.standby_ssm_prefix}/dns/public-zone-id"
+  type     = "String"
+  value    = aws_route53_zone.public.zone_id
+}
+
+resource "aws_ssm_parameter" "private_zone_id" {
+  provider = aws.standby
+  name     = "${local.standby_ssm_prefix}/dns/private-zone-id"
+  type     = "String"
+  value    = aws_route53_zone.private.zone_id
+}
+
+resource "aws_ssm_parameter" "phase2_alarm_name" {
+  provider = aws.standby
+  name     = "${local.standby_ssm_prefix}/switches/phase2-alarm-name"
+  type     = "String"
+  value    = aws_cloudwatch_metric_alarm.phase2_drill_child.alarm_name
 }
