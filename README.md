@@ -105,12 +105,15 @@ make verify
 ### 2. Bootstrap an AWS Account & Deploy Stacks (Acyclic DAG Order)
 ```bash
 # Step 0: Bootstrap remote state + per-team GitHub OIDC roles (once per account)
+# Default backend is s3-native (us-west-2 S3 with use_lockfile = true).
+# To use HCP Terraform instead, pass IAC_STATE_BACKEND=hcp-terraform HCP_ORGANIZATION=<org>
+# and also run: make hcp-bootstrap-apply ENV=dev HCP_ORGANIZATION=<org>
 export AWS_ACCOUNT_ID_DEV=111122223333   # Replace with your real dev account ID
 make bootstrap-plan ENV=dev
 make bootstrap-apply ENV=dev
 
 # Step 1..12: Apply stacks in exact acyclic order via Terragrunt
-# See docs/ARCHITECTURE.md for the complete 12-step bring-up & reverse teardown order
+# See docs/TERRAFORM_DESIGN.md for the complete 12-wave bring-up & reverse teardown order
 make tg-plan  ENV=dev STACK=us-east-1/00-foundation
 make tg-apply ENV=dev STACK=us-east-1/00-foundation
 ```

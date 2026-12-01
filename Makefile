@@ -3,12 +3,14 @@ SHELL := /usr/bin/env bash
 
 ENV ?= dev
 STACK ?= us-east-1/00-foundation
+IAC_STATE_BACKEND ?= s3-native
+HCP_ORGANIZATION ?= acme
 PYTHON ?= python3
 TERRAFORM ?= terraform
 TERRAGRUNT ?= terragrunt
 
 .PHONY: help fmt fmt-check validate test-tf lint-runbook lint-shell lint test-unit verify \
-        bootstrap-plan bootstrap-apply tg-plan tg-apply switch-status deploy-mark
+        bootstrap-plan bootstrap-apply hcp-bootstrap-plan hcp-bootstrap-apply tg-plan tg-apply switch-status deploy-mark
 
 help: ## Show available Makefile targets
 	@awk 'BEGIN {FS = ":.*##"; printf "\nMulti-Region Failover Platform — Make Targets\n\n"} \
@@ -23,7 +25,7 @@ fmt-check: ## Check Terraform formatting without modifying files
 validate: ## Run terraform init -backend=false && terraform validate on every non-empty root/module
 	@set -euo pipefail; \
 	found=0; \
-	for dir in infra/bootstrap/modules/* infra/bootstrap/dev infra/bootstrap/test infra/bootstrap/qa infra/bootstrap/stage infra/bootstrap/prod infra/modules/* infra/stacks/*; do \
+	for dir in infra/bootstrap/modules/* infra/bootstrap/hcp-workspaces infra/bootstrap/dev infra/bootstrap/test infra/bootstrap/qa infra/bootstrap/stage infra/bootstrap/prod infra/modules/* infra/stacks/*; do \
 	  if [ -d "$$dir" ] && ls "$$dir"/*.tf >/dev/null 2>&1; then \
 	    if grep -q "configuration_aliases" "$$dir"/*.tf 2>/dev/null; then \
 	      echo "==> Skipping standalone validate on multi-provider child module $$dir (validated via calling stack & test-tf)"; \
@@ -39,7 +41,7 @@ validate: ## Run terraform init -backend=false && terraform validate on every no
 test-tf: ## Run terraform test on all modules containing tests/*.tftest.hcl
 	@set -euo pipefail; \
 	found=0; \
-	for dir in infra/bootstrap/modules/* infra/modules/* infra/stacks/*; do \
+	for dir in infra/bootstrap/modules/* infra/bootstrap/hcp-workspaces infra/modules/* infra/stacks/*; do \
 	  if [ -d "$$dir/tests" ] && ls "$$dir/tests"/*.tftest.hcl >/dev/null 2>&1; then \
 	    found=$$((found + 1)); \
 	    echo "==> Testing Terraform module $$dir"; \
@@ -77,17 +79,23 @@ test-unit: ## Run all unit test suites (Python, plus Java/DuckDB/Flink when pres
 
 verify: lint validate test-tf test-unit ## Full local verification gate
 
-bootstrap-plan: ## Plan per-account bootstrap stack (usage: make bootstrap-plan ENV=dev)
-	cd infra/bootstrap/$(ENV) && $(TERRAFORM) init && $(TERRAFORM) plan
+bootstrap-plan: ## Plan per-account bootstrap stack (usage: make bootstrap-plan ENV=dev IAC_STATE_BACKEND=s3-native)
+	cd infra/bootstrap/$(ENV) && $(TERRAFORM) init && $(TERRAFORM) plan -var="iac_state_backend=$(IAC_STATE_BACKEND)"
 
-bootstrap-apply: ## Apply per-account bootstrap stack (usage: make bootstrap-apply ENV=dev)
-	cd infra/bootstrap/$(ENV) && $(TERRAFORM) init && $(TERRAFORM) apply
+bootstrap-apply: ## Apply per-account bootstrap stack (usage: make bootstrap-apply ENV=dev IAC_STATE_BACKEND=s3-native)
+	cd infra/bootstrap/$(ENV) && $(TERRAFORM) init && $(TERRAFORM) apply -var="iac_state_backend=$(IAC_STATE_BACKEND)"
 
-tg-plan: ## Terragrunt plan a single service stack (usage: make tg-plan ENV=dev STACK=us-east-1/00-foundation)
-	$(TERRAGRUNT) --working-dir infra/live/$(ENV)/$(STACK) plan
+hcp-bootstrap-plan: ## Optional: plan HCP Terraform project & workspaces (only when IAC_STATE_BACKEND=hcp-terraform)
+	cd infra/bootstrap/hcp-workspaces && $(TERRAFORM) init && $(TERRAFORM) plan -var="env=$(ENV)" -var="hcp_organization=$(HCP_ORGANIZATION)"
 
-tg-apply: ## Terragrunt apply a single service stack (usage: make tg-apply ENV=dev STACK=us-east-1/00-foundation)
-	$(TERRAGRUNT) --working-dir infra/live/$(ENV)/$(STACK) apply
+hcp-bootstrap-apply: ## Optional: create HCP Terraform project & workspaces (only when IAC_STATE_BACKEND=hcp-terraform)
+	cd infra/bootstrap/hcp-workspaces && $(TERRAFORM) init && $(TERRAFORM) apply -var="env=$(ENV)" -var="hcp_organization=$(HCP_ORGANIZATION)"
+
+tg-plan: ## Terragrunt plan a single stack (usage: make tg-plan ENV=dev STACK=us-east-1/00-foundation [IAC_STATE_BACKEND=s3-native|hcp-terraform])
+	IAC_STATE_BACKEND=$(IAC_STATE_BACKEND) HCP_ORGANIZATION=$(HCP_ORGANIZATION) $(TERRAGRUNT) --working-dir infra/live/$(ENV)/$(STACK) plan
+
+tg-apply: ## Terragrunt apply a single stack (usage: make tg-apply ENV=dev STACK=us-east-1/00-foundation [IAC_STATE_BACKEND=s3-native|hcp-terraform])
+	IAC_STATE_BACKEND=$(IAC_STATE_BACKEND) HCP_ORGANIZATION=$(HCP_ORGANIZATION) $(TERRAGRUNT) --working-dir infra/live/$(ENV)/$(STACK) apply
 
 switch-status: ## Inspect primary-Region APP switch status (usage: make switch-status ENV=dev)
 	./tools/switch.sh status --env $(ENV) --target-region us-east-1

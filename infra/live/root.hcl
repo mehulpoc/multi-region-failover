@@ -18,6 +18,8 @@ locals {
   standby_region    = local.org_vars.locals.standby_region
   loadgen_region    = local.org_vars.locals.loadgen_region
   iac_state_backend = local.org_vars.locals.iac_state_backend
+  hcp_organization  = local.org_vars.locals.hcp_organization
+  hcp_hostname      = local.org_vars.locals.hcp_hostname
 
   env        = local.env_vars.locals.env
   account_id = local.env_vars.locals.account_id
@@ -38,9 +40,11 @@ locals {
   )
 
   # Relative key inside the environment account: <region>/<service>/terraform.tfstate
-  state_key = "${replace(local.stack_path, "${local.env}/", "")}/terraform.tfstate"
+  stack_rel_path     = replace(local.stack_path, "${local.env}/", "")
+  state_key          = "${local.stack_rel_path}/terraform.tfstate"
+  hcp_workspace_name = "${local.org}-${local.app_short}-${local.env}-${replace(local.stack_rel_path, "/", "-")}"
 
-  # State bucket lives in standby/control-plane Region (us-west-2) for static stability.
+  # State bucket lives in standby/control-plane Region (us-west-2) for static stability (s3-native mode).
   state_bucket = "${local.org}-${local.app_short}-${local.env}-tfstate-${local.account_id}"
 
   # Naming & SSM contract conventions (Section 2.2)
@@ -49,19 +53,36 @@ locals {
   ssm_prefix  = "/${local.org}/${local.app_short}/${local.env}/${local.aws_region}"
 }
 
-remote_state {
-  backend = "s3"
-  generate = {
-    path      = "backend.tf"
-    if_exists = "overwrite_terragrunt"
-  }
-  config = {
-    bucket       = local.state_bucket
-    key          = local.state_key
-    region       = local.standby_region
-    encrypt      = true
-    use_lockfile = true
-  }
+# Dual-backend generator supporting both:
+#   1. s3-native (default): per-account S3 bucket in us-west-2 with Terraform >= 1.11 native lockfile
+#   2. hcp-terraform (optional): HCP Terraform / Terraform Cloud workspace per <env>/<region>/<service>
+# Switch at deploy time via IAC_STATE_BACKEND=hcp-terraform (or org.hcl).
+generate "backend" {
+  path      = "backend.tf"
+  if_exists = "overwrite_terragrunt"
+  contents = local.iac_state_backend == "hcp-terraform" ? <<-EOF
+    terraform {
+      cloud {
+        hostname     = "${local.hcp_hostname}"
+        organization = "${local.hcp_organization}"
+
+        workspaces {
+          name = "${local.hcp_workspace_name}"
+        }
+      }
+    }
+  EOF
+  : <<-EOF
+    terraform {
+      backend "s3" {
+        bucket       = "${local.state_bucket}"
+        key          = "${local.state_key}"
+        region       = "${local.standby_region}"
+        encrypt      = true
+        use_lockfile = true
+      }
+    }
+  EOF
 }
 
 generate "versions" {
