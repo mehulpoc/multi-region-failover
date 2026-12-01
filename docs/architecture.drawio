@@ -1,0 +1,631 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="multi-region-failover-architecture-generator" version="24.7.17" pages="3">
+  <diagram id="p1-arch" name="1. Multi-Region System Architecture">
+    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1880" pageHeight="1320" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1-arch-box2" value="&lt;b style='font-size:17px'&gt;Multi-Region Failover &amp; Failback Platform — AWS System Architecture&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:11px;color:#CBD5E1'&gt;Active Primary (us-east-1) + Warm Standby &amp; Statically Stable Control Plane (us-west-2) + Non-Prod Loadgen (us-east-2) | Zero Route 53 Writes | Zero EventBridge / Step Functions&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#FFFFFF;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="1840" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-grp3" value="Global Edge, DNS Steering &amp; External Control Planes" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#1E3A8A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="94" width="1840" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box4" value="&lt;b&gt;Clients &amp;amp; k6 Loadgen (us-east-2)&lt;/b&gt;&lt;br/&gt;Browser UI (travel.&amp;lt;env&amp;gt;.example.com)&lt;br/&gt;k6 journey.js + 3rd DNS Vantage Point&lt;br/&gt;&lt;i&gt;(us-east-2 omitted in prod)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp3">
+          <mxGeometry x="20" y="40" width="290" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box5" value="&lt;b&gt;Amazon Route 53 (DNS Failover Only)&lt;/b&gt;&lt;br/&gt;PRIMARY / SECONDARY Alias Pairs&lt;br/&gt;&lt;b&gt;evaluate_target_health = false&lt;/b&gt;&lt;br/&gt;6 Per-Service CALCULATED Checks (APP + Svc)&lt;br/&gt;&lt;i&gt;0 Route 53 write calls during failover (no ARC / GA)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp3">
+          <mxGeometry x="355" y="36" width="420" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box6" value="&lt;b&gt;Stripe Payments&lt;/b&gt;&lt;br/&gt;Manual-Capture PaymentIntents&lt;br/&gt;capture-&amp;lt;bookingId&amp;gt; / refund-&amp;lt;bookingId&amp;gt;&lt;br/&gt;HMAC-SHA256 Webhooks (T17)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp3">
+          <mxGeometry x="820" y="40" width="280" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box7" value="&lt;b&gt;Temporal Cloud (Multi-Region)&lt;/b&gt;&lt;br/&gt;Namespace: use1 Active / usw2 Standby&lt;br/&gt;BookingSaga (ALLOW_DUPLICATE_FAILED_ONLY)&lt;br/&gt;mr-followups (suspendPolling in standby)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp3">
+          <mxGeometry x="1135" y="40" width="320" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box8" value="&lt;b&gt;GitHub Actions OIDC CI/CD&lt;/b&gt;&lt;br/&gt;10 Least-Privilege OIDC Roles / Account&lt;br/&gt;pr-ci, build-and-promote, drift-detection&lt;br/&gt;Auto deploy-mark before stage/prod rollout" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0F766E;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp3">
+          <mxGeometry x="1490" y="40" width="325" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-grp9" value="AWS Region: us-east-1 — ACTIVE PRIMARY (VPC 10.x0.0.0/16 | KMS MRK Primary | ECR Primary)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=2;fontColor=#14532D;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="266" width="850" height="980" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box10" value="&lt;b&gt;Ingress &amp;amp; TLS (40-application)&lt;/b&gt;&lt;br/&gt;Public ALB + Internal NLB + Wildcard ACM&lt;br/&gt;/health/ingress &amp;amp; /health/ready" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="42" width="395" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box11" value="&lt;b&gt;AWS FIS Chaos Drills (50-fis-drills)&lt;/b&gt;&lt;br/&gt;T9+T10: Subnet Blackhole (disrupt-connectivity)&lt;br/&gt;T6: Notices IAM Role S3 API Errors&lt;br/&gt;&lt;i&gt;(Disabled in prod)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.5;fontColor=#7F1D1D;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="435" y="42" width="395" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box12" value="&lt;b&gt;ECS Fargate ARM64 — 6 Java 21 Spring Boot 3.5 Microservices&lt;/b&gt;&lt;br/&gt;svc-api (UI, Stripe, Concierge) | svc-availability | svc-quote | svc-tax | svc-booking (Saga + 10s Heartbeat) | svc-worker&lt;br/&gt;&lt;i&gt;Deployment Circuit Breaker (T1) • common-db Dynamic Write Path (SSM proxy/cluster) • ActiveRegionResolver (S3)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="134" width="810" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box13" value="&lt;b&gt;Aurora PostgreSQL Global WRITER&lt;/b&gt;&lt;br/&gt;Serverless v2 + RDS Proxy&lt;br/&gt;4 Service Schemas + booking.heartbeat&lt;br/&gt;Secrets Manager Primary" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="242" width="260" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box14" value="&lt;b&gt;ElastiCache Global PRIMARY&lt;/b&gt;&lt;br/&gt;Redis TLS + KMS&lt;br/&gt;Quote Cache (svc-quote)&lt;br/&gt;Aurora fallback on fault (T14)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="295" y="242" width="255" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box15" value="&lt;b&gt;Messaging &amp;amp; Notices (30-messaging)&lt;/b&gt;&lt;br/&gt;SNS booking-events -&amp;gt; SQS + DLQ&lt;br/&gt;Notices Lambda (&lt;b&gt;ESM ENABLED&lt;/b&gt;)&lt;br/&gt;T6 Queue-Age Alarm -&amp;gt; SNS Page" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="565" y="242" width="265" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box16" value="&lt;b&gt;MSK Primary + OpenSearch (20-streaming)&lt;/b&gt;&lt;br/&gt;MSK IAM Auth (:9098) topic: booking.events&lt;br/&gt;MSK Replicator (IDENTICAL topics -&amp;gt; usw2)&lt;br/&gt;OpenSearch indexed by svc-worker-us-east-1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="360" width="395" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box17" value="&lt;b&gt;S3 Documents &amp;amp; Notice Ledger (15-documents-crr)&lt;/b&gt;&lt;br/&gt;Two-Way KMS-Encrypted S3 CRR&lt;br/&gt;Conditional Put (If-None-Match: *) notices/&amp;lt;eventId&amp;gt;&lt;br/&gt;Shared by Notices Lambda &amp;amp; svc-worker fallback" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="435" y="360" width="395" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box18" value="&lt;b&gt;Data Lake &amp;amp; Curated ETL (25-data-lake)&lt;/b&gt;&lt;br/&gt;Managed Flink 1.20 (&lt;b&gt;ACTIVE&lt;/b&gt;) -&amp;gt; Iceberg v2 booking_events (upsert on event_id)&lt;br/&gt;Glue 5.0 Spark SQL 3-Day MERGE INTO booking_daily | Native Glue &lt;b&gt;SCHEDULED&lt;/b&gt; Trigger (Active) | Athena" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="474" width="810" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box19" value="&lt;b&gt;AI Platform &amp;amp; Contact Center (35-ai-platform, 45-booking-agent)&lt;/b&gt;&lt;br/&gt;Bedrock Nova Micro (us.) + Guardrail + S3 Vectors KB + Bedrock VPCE + T7 bedrock_errors Paging Alarm&lt;br/&gt;AgentCore Runtime (booking-agent) + Dual-Write STM + Kinesis -&amp;gt; memory-replicator Lambda | Connect + Lex V2 + chat-bridge + agent-tools MCP" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FDF2F8;strokeColor=#BE185D;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="578" width="810" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-grp20" value="Cross-Region Switch Bucket in us-east-1 (Controls us-west-2 Traffic)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2;fontColor=#92400E;fontStyle=1;fontSize=13;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="694" width="810" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box21" value="&lt;b&gt;S3 Switch Bucket (use1)&lt;/b&gt;&lt;br/&gt;switch/app1/us-west-2 (STATE=ON)&lt;br/&gt;switch/app1/&amp;lt;svc&amp;gt;/us-west-2&lt;br/&gt;sentinel/alive (SENTINEL=OK)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp20">
+          <mxGeometry x="18" y="36" width="380" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box22" value="&lt;b&gt;Switch Guard Lambda (Read-Only)&lt;/b&gt;&lt;br/&gt;Triggered by S3 ObjectCreated&lt;br/&gt;Reads peer bucket; pages CRITICAL if both OFF&lt;br/&gt;&lt;i&gt;Zero write / Route 53 permissions (T12)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp20">
+          <mxGeometry x="418" y="36" width="374" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box23" value="&lt;b&gt;Regional Foundations (00-foundation)&lt;/b&gt;&lt;br/&gt;2-AZ VPC (1 NAT non-prod / 2 NAT prod) • Interface VPC Endpoints (SSM, Secrets, ECR, Logs, S3) • Pre-Created ECS Log Groups • SNS Paging Topic • dns-probe" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#E2E8F0;strokeColor=#475569;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp9">
+          <mxGeometry x="20" y="848" width="810" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-grp24" value="AWS Region: us-west-2 — WARM STANDBY &amp;amp; STATICALLY STABLE CONTROL PLANE (VPC 10.x1.0.0/16 | KMS Replica | ECR Replica)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFF7ED;strokeColor=#C2410C;strokeWidth=2;fontColor=#7C2D12;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="266" width="850" height="980" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box25" value="&lt;b&gt;Ingress &amp;amp; TLS (40-application)&lt;/b&gt;&lt;br/&gt;Public ALB + Internal NLB + Wildcard ACM&lt;br/&gt;/health/ingress &amp;amp; /health/ready (probed by Self-Canary)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="42" width="405" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box26" value="&lt;b&gt;Remote Terraform State (Static Stability)&lt;/b&gt;&lt;br/&gt;&lt;b&gt;Default:&lt;/b&gt; S3 in us-west-2 (use_lockfile=true)&lt;br/&gt;&lt;b&gt;Optional:&lt;/b&gt; HCP Terraform (IAC_STATE_BACKEND=hcp-terraform)&lt;br/&gt;10 OIDC Roles + 26/25 Isolated State Files" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="440" y="42" width="390" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box27" value="&lt;b&gt;ECS Fargate ARM64 — Warm Standby Microservices (Scales on Step 4 warm_up)&lt;/b&gt;&lt;br/&gt;All 6 Spring Boot 3.5 services running continuously at warm standby count (1–2 tasks/svc)&lt;br/&gt;&lt;i&gt;Temporal workers connected with suspendPolling (SSM workers/temporal=off) • common-db auto-switches proxy/cluster&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFEDD5;strokeColor=#C2410C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="134" width="810" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box28" value="&lt;b&gt;Aurora PostgreSQL SECONDARY&lt;/b&gt;&lt;br/&gt;Serverless v2 + RDS Proxy&lt;br/&gt;&lt;b&gt;SESSION Write Forwarding&lt;/b&gt; (T2)&lt;br/&gt;Promoted Writer on Failover (Step 5)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="242" width="260" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box29" value="&lt;b&gt;ElastiCache Global SECONDARY&lt;/b&gt;&lt;br/&gt;Read-Only until Promoted (Step 8)&lt;br/&gt;svc-quote skips writes &amp;amp; falls back&lt;br/&gt;to Aurora transparently (T14)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="295" y="242" width="255" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box30" value="&lt;b&gt;Messaging &amp;amp; Notices (30-messaging)&lt;/b&gt;&lt;br/&gt;SNS -&amp;gt; SQS + DLQ&lt;br/&gt;Notices Lambda (&lt;b&gt;ESM DISABLED&lt;/b&gt;)&lt;br/&gt;Enabled on Failover Step 10" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="565" y="242" width="265" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box31" value="&lt;b&gt;MSK Secondary + OpenSearch (20-streaming)&lt;/b&gt;&lt;br/&gt;Receives replicated booking.events&lt;br/&gt;OpenSearch kept warm by svc-worker-us-west-2&lt;br/&gt;Reverse replication via kafka-failback.sh (T11)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="360" width="395" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box32" value="&lt;b&gt;S3 Documents &amp;amp; Notice Ledger (15-documents-crr)&lt;/b&gt;&lt;br/&gt;Two-Way KMS-Encrypted S3 CRR Mirror&lt;br/&gt;Prevents duplicate notices across Region&lt;br/&gt;failover &amp;amp; failback (If-None-Match: *)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="435" y="360" width="395" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box33" value="&lt;b&gt;Warm Standby Data Lake &amp;amp; ETL (25-data-lake)&lt;/b&gt;&lt;br/&gt;Managed Flink 1.20 (&lt;b&gt;STOPPED&lt;/b&gt;; weekly tools/lake_catchup.py; started Step 4 without snapshot)&lt;br/&gt;Glue 5.0 3-Day MERGE INTO | Native Glue Trigger (&lt;b&gt;PAUSED&lt;/b&gt;; StartTrigger on Step 4) | Local S3 Iceberg + Athena" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="474" width="810" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box34" value="&lt;b&gt;Standby AI Platform &amp;amp; Contact Center (35-ai-platform, 45-booking-agent)&lt;/b&gt;&lt;br/&gt;Local Bedrock Nova Micro + Guardrail + S3 Vectors KB + AgentCore Runtime + Peer Memory Store&lt;br/&gt;Connect + Lex V2 + chat-bridge (auto cross-Region fallback target for T8) + agent-tools MCP" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FDF2F8;strokeColor=#BE185D;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="578" width="810" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-grp35" value="Statically Stable Failover Control Plane (us-west-2 ONLY — Zero use1 / Zero Route 53 / Zero EventBridge / Zero Step Functions)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2;fontColor=#7F1D1D;fontStyle=1;fontSize=12;" vertex="1" parent="p1-arch-grp24">
+          <mxGeometry x="20" y="680" width="810" height="282" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box36" value="&lt;b&gt;Detection (50-failover)&lt;/b&gt;&lt;br/&gt;Synthetics: S1 Journey, S2 Readiness, Self-Canary&lt;br/&gt;S3 Aurora Heartbeat Age + 30m Deploy Guard&lt;br/&gt;&lt;b&gt;Composite: (2 of S1,S2,S3) AND !Self AND !Deploy&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp35">
+          <mxGeometry x="16" y="34" width="382" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box37" value="&lt;b&gt;Runbook Lambdas &amp;amp; Break-Glass CLIs&lt;/b&gt;&lt;br/&gt;failover (12 APP / 6 Svc steps, 5x self-resume)&lt;br/&gt;failback (13 human-gated steps, SOLE STATE=ON)&lt;br/&gt;&lt;i&gt;3-Layer Static Stability: aws.py + IAM Deny + lint&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp35">
+          <mxGeometry x="412" y="34" width="382" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box38" value="&lt;b&gt;S3 Switch Bucket (usw2 — Controls us-east-1!)&lt;/b&gt;&lt;br/&gt;switch/app1/us-east-1 &amp;amp; switch/app1/&amp;lt;svc&amp;gt;/us-east-1&lt;br/&gt;latch/app1 • active-region/app1 • runs/app1/* • SENTINEL=OK" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp35">
+          <mxGeometry x="16" y="134" width="382" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box39" value="&lt;b&gt;Switch Guard (Read-Only) + MWAA + Dashboard&lt;/b&gt;&lt;br/&gt;switch-guard (pages CRITICAL if both OFF)&lt;br/&gt;MWAA Airflow 2.10 (60-drill-readiness, 10 read-only checks)&lt;br/&gt;CW Ops Dashboard (55-dashboard) + SNS Paging" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#0F766E;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p1-arch-grp35">
+          <mxGeometry x="412" y="134" width="382" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box40" value="&lt;b&gt;CLI Fallbacks (runbooks/) &amp;amp; Ops Tools (tools/)&lt;/b&gt;: failover-app.sh &amp;amp; failback-app.sh (Regional STS + Explicit Deny Session Policy) • lambda-outage.sh (T6) • switch.sh • deploy-mark.sh • readiness.py" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#E2E8F0;strokeColor=#475569;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p1-arch-grp35">
+          <mxGeometry x="16" y="222" width="778" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-box41" value="&lt;b&gt;Legend &amp;amp; Invariants:&lt;/b&gt;   &lt;span style='color:#15803D'&gt;&lt;b&gt;Solid Green/Blue&lt;/b&gt;&lt;/span&gt; = Active Serving / Replication   |   &lt;span style='color:#D97706'&gt;&lt;b&gt;Dashed Amber&lt;/b&gt;&lt;/span&gt; = Inverted HTTPS Switch Health Check (STATE=OFF -&amp;gt; UNHEALTHY, 0 R53 Writes)   |   &lt;span style='color:#B91C1C'&gt;&lt;b&gt;Solid Red&lt;/b&gt;&lt;/span&gt; = Statically Stable Failover Control Plane (us-west-2 only)   |   &lt;span style='color:#6D28D9'&gt;&lt;b&gt;Dashed Purple&lt;/b&gt;&lt;/span&gt; = Async / Warm-Standby Sync" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="1260" width="1840" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg42" value="HTTPS / DNS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#2563EB;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box4" target="p1-arch-box5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg43" value="PRIMARY (Active)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.25;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#15803D;strokeWidth=2.2;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box5" target="p1-arch-box10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg44" value="SECONDARY (Failover)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#EA580C;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box5" target="p1-arch-box25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg45" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box10" target="p1-arch-box12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg46" value="RW" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box12" target="p1-arch-box13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg47" value="Cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box12" target="p1-arch-box14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg48" value="Events" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#0284C7;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box12" target="p1-arch-box15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg49" value="S3 Event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#D97706;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box21" target="p1-arch-box22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg50" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#EA580C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box25" target="p1-arch-box27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg51" value="RO / Fwd" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box27" target="p1-arch-box28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg52" value="RO / Skip" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box27" target="p1-arch-box29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg53" value="Warm" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#0284C7;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box27" target="p1-arch-box30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg54" value="Direct Alarm Invoke" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#B91C1C;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box36" target="p1-arch-box37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg55" value="PutObject STATE=OFF + Latch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#B91C1C;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box37" target="p1-arch-box38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg56" value="S3 Event / Read-Only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#D97706;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box38" target="p1-arch-box39">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg57" value="Aurora Global Repl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#1D4ED8;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box13" target="p1-arch-box28">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="556" />
+              <mxPoint x="920" y="556" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-arch-edg58" value="MSK Replicator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#7C3AED;strokeWidth=1.8;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box16" target="p1-arch-box31">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="672" />
+              <mxPoint x="940" y="672" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-arch-edg59" value="2-Way S3 CRR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=classic;startFill=1;dashed=1;dashPattern=6 4;exitX=1.0;exitY=0.35;exitDx=0;exitDy=0;entryX=0.0;entryY=0.35;entryDx=0;entryDy=0;strokeColor=#0284C7;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box17" target="p1-arch-box32">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="658" />
+              <mxPoint x="940" y="658" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-arch-edg60" value="Dual-Write STM + Kinesis LTM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=classic;startFill=1;dashed=1;dashPattern=6 4;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#BE185D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box19" target="p1-arch-box34">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-arch-edg61" value="Inverted Check (STATE=OFF -&gt; UNHEALTHY)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.55;exitY=1.0;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#D97706;strokeWidth=1.8;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box5" target="p1-arch-box38">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="250" />
+              <mxPoint x="940" y="1117" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-arch-edg62" value="S1/S2 HTTPS Probes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.8;entryDx=0;entryDy=0;strokeColor=#B91C1C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box36" target="p1-arch-box10">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="970" y="1023" />
+              <mxPoint x="970" y="367" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-arch-edg63" value="OIDC Terragrunt + deploy-mark" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#0F766E;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p1-arch-box8" target="p1-arch-box26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2-flow" name="2. Failover &amp; Failback State Machine">
+    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1820" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2-flow-box2" value="&lt;b style='font-size:17px'&gt;Automated APP Failover (12 Steps), Zero-Write DNS Cutover &amp; Human-Gated Failback (13 Steps)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:11px;color:#CBD5E1'&gt;Static Stability Enforced Across 3 Layers: lambdas/runbook/aws.py + IAM Explicit Deny + tools/runbook_lint.py (SS001–SS006)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#FFFFFF;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="1780" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-grp3" value="Phase 1: Detection in us-west-2 (No EventBridge / No Step Functions)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontColor=#7F1D1D;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="96" width="850" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box4" value="&lt;b&gt;S1 Journey&lt;/b&gt;&lt;br/&gt;Synthetics Canary&lt;br/&gt;use1 avail + quote" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="18" y="38" width="155" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box5" value="&lt;b&gt;S2 Readiness&lt;/b&gt;&lt;br/&gt;6x /health/ready&lt;br/&gt;&amp;gt;=3 bad or ingress" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="188" y="38" width="155" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box6" value="&lt;b&gt;S3 Heartbeat&lt;/b&gt;&lt;br/&gt;usw2 Aurora&lt;br/&gt;booking.heartbeat" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="358" y="38" width="155" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box7" value="&lt;b&gt;Self-Canary&lt;/b&gt;&lt;br/&gt;usw2 healthy?&lt;br/&gt;(Veto if ALARM)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="18" y="122" width="240" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box8" value="&lt;b&gt;Deploy Guard (30m)&lt;/b&gt;&lt;br/&gt;DeploymentStarted metric&lt;br/&gt;(Veto during rollouts)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="273" y="122" width="240" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box9" value="&lt;b&gt;Composite Alarm&lt;/b&gt;&lt;br/&gt;region-impaired&lt;br/&gt;(2 of S1,S2,S3)&lt;br/&gt;AND !Self AND !Deploy&lt;br/&gt;&lt;b&gt;Direct Lambda Action&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEE2E2;strokeColor=#991B1B;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp3">
+          <mxGeometry x="545" y="48" width="285" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#DC2626;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box4" target="p2-flow-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#DC2626;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box5" target="p2-flow-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#DC2626;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box6" target="p2-flow-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg13" value="NOT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box7" target="p2-flow-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg14" value="NOT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;strokeColor=#D97706;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box8" target="p2-flow-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-grp15" value="Phase 2: Runbook Safety Gates &amp; S3 Run Lock (lambdas/runbook/engine.py)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#1E3A8A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="900" y="96" width="900" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box16" value="&lt;b&gt;5 Mandatory Pre-Flight Gates&lt;/b&gt;&lt;br/&gt;1. SSM auto-failover = true (for auto trigger)&lt;br/&gt;2. S3 latch/app1 != LATCH=SET&lt;br/&gt;3. Deploy guard not active&lt;br/&gt;4. Standby self-healthy (Step 1)&lt;br/&gt;5. RPO &amp;lt;= 60s (wait 300s auto) or allowDataLoss=true" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp15">
+          <mxGeometry x="18" y="38" width="360" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box17" value="&lt;b&gt;Idempotent Run State Store (S3 usw2)&lt;/b&gt;&lt;br/&gt;Lock: runs/app1/current.json&lt;br/&gt;Audit: runs/app1/&amp;lt;run-id&amp;gt;.json&lt;br/&gt;&lt;b&gt;Self-Resume:&lt;/b&gt; Async reinvoke up to 5x&lt;br/&gt;Pages SNS on done/refused/incomplete/failed" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp15">
+          <mxGeometry x="410" y="38" width="295" height="152" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box18" value="&lt;b&gt;Refused / Guarded&lt;/b&gt;&lt;br/&gt;Zero Mutation&lt;br/&gt;SNS Page + Audit" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp15">
+          <mxGeometry x="730" y="66" width="150" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg19" value="Invoke" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#B91C1C;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box9" target="p2-flow-box16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg20" value="Pass" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box16" target="p2-flow-box17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg21" value="Fail" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;strokeColor=#D97706;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box16" target="p2-flow-box18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1098" y="298" />
+              <mxPoint x="1705" y="298" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-flow-grp22" value="Phase 3: 12-Step Idempotent APP-Scope Failover (lambdas/runbook/failover.py &amp;amp; runbooks/failover-app.sh) — Executes 100% in us-west-2" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFF7ED;strokeColor=#C2410C;strokeWidth=2;fontColor=#7C2D12;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="328" width="1780" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box23" value="&lt;b&gt;1. standby_healthy&lt;/b&gt;&lt;br/&gt;Verify usw2 ingress&lt;br/&gt;&amp;amp; 6x /health/ready" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="18" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box24" value="&lt;b&gt;2. data_loss_gate&lt;/b&gt;&lt;br/&gt;RPO=0 (planned) or&lt;br/&gt;&amp;lt;=60s / allowDataLoss" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="310" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box23" target="p2-flow-box24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box26" value="&lt;b&gt;3. set_latch&lt;/b&gt;&lt;br/&gt;S3 latch/app1&lt;br/&gt;= LATCH=SET" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEE2E2;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="602" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box24" target="p2-flow-box26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box28" value="&lt;b&gt;4. warm_up&lt;/b&gt;&lt;br/&gt;ECS active scale, Temporal=on,&lt;br/&gt;Flink start, Glue StartTrigger" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="894" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg29" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box26" target="p2-flow-box28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box30" value="&lt;b&gt;5. aurora&lt;/b&gt;&lt;br/&gt;SwitchoverGlobalCluster or&lt;br/&gt;Failover(AllowDataLoss)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="1186" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box28" target="p2-flow-box30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box32" value="&lt;b&gt;6. write_path&lt;/b&gt;&lt;br/&gt;90s RDS Proxy write probe&lt;br/&gt;-&amp;gt; SSM proxy or cluster" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="1478" y="42" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box30" target="p2-flow-box32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box34" value="&lt;b&gt;7. kafka_active_region&lt;/b&gt;&lt;br/&gt;S3 active-region/app1&lt;br/&gt;= us-west-2 (30s cutover)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="18" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box32" target="p2-flow-box34">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1612" y="462" />
+              <mxPoint x="172" y="462" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-flow-box36" value="&lt;b&gt;8. cache_promote&lt;/b&gt;&lt;br/&gt;ElastiCache Global&lt;br/&gt;promote (non-blocking)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="310" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg37" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box34" target="p2-flow-box36">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box38" value="&lt;b&gt;9. temporal_namespace&lt;/b&gt;&lt;br/&gt;Temporal Cloud failover&lt;br/&gt;(optional, non-blocking)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="602" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg39" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box36" target="p2-flow-box38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box40" value="&lt;b&gt;10. enable_consumers&lt;/b&gt;&lt;br/&gt;Enable usw2 notices&lt;br/&gt;Lambda SQS ESM" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="894" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg41" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box38" target="p2-flow-box40">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box42" value="&lt;b&gt;11. switch_off&lt;/b&gt;&lt;br/&gt;&lt;b&gt;PutObject STATE=OFF&lt;/b&gt;&lt;br/&gt;switch/app1/us-east-1&lt;br/&gt;(0 Route 53 API writes!)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#B91C1C;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="1186" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg43" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box40" target="p2-flow-box42">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box44" value="&lt;b&gt;12. verify&lt;/b&gt;&lt;br/&gt;Confirm travel.&amp;lt;env&amp;gt;&lt;br/&gt;serves from us-west-2" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p2-flow-grp22">
+          <mxGeometry x="1478" y="146" width="268" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg45" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#C2410C;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box42" target="p2-flow-box44">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg46" value="Start" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#15803D;strokeWidth=2.0;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box17" target="p2-flow-box23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1457" y="316" />
+              <mxPoint x="172" y="316" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-flow-grp47" value="Phase 4: 13-Step Human-Gated Failback (lambdas/runbook/failback.py &amp;amp; runbooks/failback-app.sh) — Refuses Auto Trigger | Zero Data Loss | SOLE STATE=ON Writer" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=2;fontColor=#14532D;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="596" width="1780" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box48" value="&lt;b&gt;1. primary_ready&lt;/b&gt;&lt;br/&gt;Verify use1 ECS&lt;br/&gt;&amp;amp; /health/ready" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="16" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box49" value="&lt;b&gt;2. data_in_sync&lt;/b&gt;&lt;br/&gt;Aurora lag = 0&lt;br/&gt;use1 attached" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="266" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg50" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box48" target="p2-flow-box49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box51" value="&lt;b&gt;3. aurora_back&lt;/b&gt;&lt;br/&gt;SwitchoverGlobalCluster&lt;br/&gt;to use1 (RPO=0)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="516" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg52" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box49" target="p2-flow-box51">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box53" value="&lt;b&gt;4. disable_consumers&lt;/b&gt;&lt;br/&gt;usw2 ESM OFF &amp;amp;&lt;br/&gt;workers/temporal=off" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="766" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg54" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box51" target="p2-flow-box53">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box55" value="&lt;b&gt;5. write_path_reset&lt;/b&gt;&lt;br/&gt;Reset SSM db/write-path&lt;br/&gt;= proxy" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="1016" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg56" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box53" target="p2-flow-box55">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box57" value="&lt;b&gt;6. kafka_reverse_ready&lt;/b&gt;&lt;br/&gt;Verify reverse MSK&lt;br/&gt;lag=0 (kafka-failback.sh)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="1266" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg58" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box55" target="p2-flow-box57">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box59" value="&lt;b&gt;7. kafka_active_back&lt;/b&gt;&lt;br/&gt;active-region/app1&lt;br/&gt;= us-east-1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="1516" y="42" width="232" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg60" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box57" target="p2-flow-box59">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box61" value="&lt;b&gt;8. cache_back&lt;/b&gt;&lt;br/&gt;ElastiCache Global&lt;br/&gt;primary -&amp;gt; use1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="18" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg62" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box59" target="p2-flow-box61">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1648" y="728" />
+              <mxPoint x="172" y="728" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-flow-box63" value="&lt;b&gt;9. temporal_ns_back&lt;/b&gt;&lt;br/&gt;Temporal namespace&lt;br/&gt;-&amp;gt; us-east-1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="310" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg64" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box61" target="p2-flow-box63">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box65" value="&lt;b&gt;10. switch_on&lt;/b&gt;&lt;br/&gt;&lt;b&gt;PutObject STATE=ON&lt;/b&gt;&lt;br/&gt;switch/app1/us-east-1&lt;br/&gt;(ONLY here! SS004)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="602" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg66" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box63" target="p2-flow-box65">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box67" value="&lt;b&gt;11. clear_latch&lt;/b&gt;&lt;br/&gt;S3 latch/app1&lt;br/&gt;= LATCH=CLEAR" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="894" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg68" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box65" target="p2-flow-box67">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box69" value="&lt;b&gt;12. verify_back&lt;/b&gt;&lt;br/&gt;Confirm travel.&amp;lt;env&amp;gt;&lt;br/&gt;serves from use1" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="1186" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg70" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box67" target="p2-flow-box69">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box71" value="&lt;b&gt;13. cool_down&lt;/b&gt;&lt;br/&gt;Scale usw2 ECS to standby,&lt;br/&gt;stop Flink, pause Glue" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p2-flow-grp47">
+          <mxGeometry x="1478" y="146" width="268" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-edg72" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p2-flow-box69" target="p2-flow-box71">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box73" value="&lt;b&gt;3-Layer Static Stability Enforcement&lt;/b&gt;&lt;br/&gt;&lt;b&gt;Layer 1 (Code):&lt;/b&gt; lambdas/runbook/aws.py pins boto3 to standby Region &amp;amp; raises on route53/arc/ga/events/states   |   &lt;b&gt;Layer 2 (IAM):&lt;/b&gt; Explicit Deny on us-east-1 &amp;amp; Route 53/ARC/GA/EventBridge/SFN (Lambda + CLI session policy)   |   &lt;b&gt;Layer 3 (CI Lint):&lt;/b&gt; tools/runbook_lint.py enforces SS001–SS006 on every PR" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#0F172A;strokeColor=#334155;strokeWidth=1.5;fontColor=#F8FAFC;fontSize=11;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="866" width="1180" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-flow-box74" value="&lt;b&gt;Manual Service-Scope Failover (T2 — 6 Steps)&lt;/b&gt;&lt;br/&gt;standby_healthy -&amp;gt; warm_up (1 svc) -&amp;gt; write_path (cluster)&lt;br/&gt;-&amp;gt; enable_consumers -&amp;gt; switch_off (switch/app1/&amp;lt;svc&amp;gt;/use1) -&amp;gt; verify&lt;br/&gt;&lt;i&gt;No latch • No Aurora/Kafka/Cache move • Uses Aurora Write Forwarding&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontSize=11;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="866" width="580" height="78" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3-tf" name="3. Terraform &amp; Terragrunt 4-Layer DAG">
+    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1820" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3-tf-box2" value="&lt;b style='font-size:17px'&gt;Multi-Account, Multi-Team Terraform &amp;amp; Terragrunt Architecture (4 Layers + 12-Wave Acyclic DAG)&lt;/b&gt;&lt;br/&gt;&lt;span style='font-size:11px;color:#CBD5E1'&gt;5 Isolated AWS Accounts (dev/test/qa/stage/prod) • 5 Teams (10 OIDC Roles/Account) • 29 Modules • 18 Stacks • Dual State Backend (s3-native default + hcp-terraform)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.5;fontColor=#FFFFFF;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="1780" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp3" value="Layer 1: Bootstrap (Pure Terraform, Once/Account)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#1E3A8A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="96" width="415" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box4" value="&lt;b&gt;infra/bootstrap/{dev..prod}/&lt;/b&gt;&lt;br/&gt;account-bootstrap module&lt;br/&gt;us-west-2 S3 State Bucket + KMS&lt;br/&gt;10 GitHub OIDC Team Roles" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;" vertex="1" parent="p3-tf-grp3">
+          <mxGeometry x="16" y="40" width="382" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box5" value="&lt;b&gt;infra/bootstrap/hcp-workspaces/&lt;/b&gt; (Optional)&lt;br/&gt;hashicorp/tfe provider&lt;br/&gt;1 Project + 26 non-prod / 25 prod Workspaces" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=11;fontStyle=0;dashed=1;dashPattern=6 3;" vertex="1" parent="p3-tf-grp3">
+          <mxGeometry x="16" y="124" width="382" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp6" value="Layer 2: 29 Pure Modules (infra/modules/)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=2;fontColor=#14532D;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="455" y="96" width="430" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box7" value="&lt;b&gt;Pure Terraform &amp;gt;=1.11 + tests/*.tftest.hcl&lt;/b&gt;&lt;br/&gt;&lt;b&gt;Platform (10):&lt;/b&gt; network, kms-mrk, ecr-repl, dns-probe, vpc-peering, switch-store, r53-switch-check, r53-failover-record, application-dns, budget&lt;br/&gt;&lt;b&gt;Data (9):&lt;/b&gt; aurora-global, secrets-repl, s3-crr, msk, msk-repl, opensearch, elasticache, flink-lake, glue-lake-etl&lt;br/&gt;&lt;b&gt;Booking (3):&lt;/b&gt; acm, app-messaging, ecs-application | &lt;b&gt;AI (2):&lt;/b&gt; ai-region, booking-agent&lt;br/&gt;&lt;b&gt;SRE (5):&lt;/b&gt; switch-guard, failover-detection, runbook-lambda, fis-drill, mwaa" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp6">
+          <mxGeometry x="16" y="38" width="398" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp8" value="Layer 3: 18 Composable Stacks (infra/stacks/)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFF7ED;strokeColor=#C2410C;strokeWidth=2;fontColor=#7C2D12;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="905" y="96" width="420" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box9" value="&lt;b&gt;Domain Root Compositions + SSM Contracts&lt;/b&gt;&lt;br/&gt;Regional: foundation, database, streaming, data-lake, messaging, ai-platform, application, booking-agent, fis-drills, failover, dashboard, drill-readiness&lt;br/&gt;Global (4-Way Split): global-peering-iam, global-switches-dns, global-documents-crr, global-switch-guard&lt;br/&gt;Special: loadgen (use2), temporal-namespace" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#C2410C;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp8">
+          <mxGeometry x="16" y="38" width="388" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp10" value="Layer 4: Terragrunt Live (infra/live/)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=2;fontColor=#4C1D95;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1345" y="96" width="455" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box11" value="&lt;b&gt;File Processing Order per Run&lt;/b&gt;&lt;br/&gt;1. Leaf &amp;lt;env&amp;gt;/&amp;lt;region&amp;gt;/&amp;lt;layer&amp;gt;/terragrunt.hcl (8 lines)&lt;br/&gt;2. root.hcl -&amp;gt; reads org.hcl + &amp;lt;env&amp;gt;/env.hcl + &amp;lt;region&amp;gt;/region.hcl&lt;br/&gt;3. _envcommon/&amp;lt;stack&amp;gt;.hcl (source, dependency, skip_outputs)&lt;br/&gt;4. Generates backend.tf (s3-native OR hcp-terraform), provider.tf (default_tags + allowed_account_ids), versions_override.tf" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFFFFF;strokeColor=#6D28D9;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp10">
+          <mxGeometry x="16" y="38" width="423" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg12" value="State Bucket + OIDC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#2563EB;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box4" target="p3-tf-box11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="227" y="86" />
+              <mxPoint x="1572" y="86" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-tf-edg13" value="Composed by" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#15803D;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box7" target="p3-tf-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg14" value="Stages &amp;amp; Applies" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#6D28D9;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box11" target="p3-tf-box9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp15" value="Exact 12-Wave Acyclic Stack Creation Order per Environment (Reverse Wave 12 -&amp;gt; 1 for Destroy)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#F8FAFC;strokeColor=#334155;strokeWidth=2;fontColor=#0F172A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="330" width="1780" height="410" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box16" value="&lt;b&gt;Wave 1&lt;/b&gt;&lt;br/&gt;00-foundation&lt;br/&gt;use1 -&amp;gt; usw2&lt;br/&gt;&lt;i&gt;VPC, KMS MRK, ECR,&lt;br/&gt;Pre-Created Log Groups&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="18" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box17" value="&lt;b&gt;Wave 2&lt;/b&gt;&lt;br/&gt;global/* (4-Way Split)&lt;br/&gt;00-peering-iam&lt;br/&gt;10-switches-dns (app_dns=false)&lt;br/&gt;15-documents-crr • 25-switch-guard" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="310" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box16" target="p3-tf-box17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box19" value="&lt;b&gt;Wave 3&lt;/b&gt;&lt;br/&gt;temporal/namespace&lt;br/&gt;&lt;i&gt;(Optional)&lt;/i&gt;&lt;br/&gt;Multi-Region&lt;br/&gt;Temporal Cloud" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="602" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box17" target="p3-tf-box19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box21" value="&lt;b&gt;Wave 4&lt;/b&gt;&lt;br/&gt;10-database&lt;br/&gt;use1 Primary -&amp;gt; usw2 Secondary&lt;br/&gt;&lt;i&gt;Aurora Global + RDS Proxy&lt;br/&gt;+ service_wiring SSM&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="894" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box19" target="p3-tf-box21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box23" value="&lt;b&gt;Wave 5&lt;/b&gt;&lt;br/&gt;20-streaming (opt)&lt;br/&gt;30-messaging&lt;br/&gt;35-ai-platform (opt)&lt;br/&gt;&lt;i&gt;Both Regions • Wiring SSM&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="1186" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box21" target="p3-tf-box23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box25" value="&lt;b&gt;Wave 6&lt;/b&gt;&lt;br/&gt;25-data-lake (opt)&lt;br/&gt;use1 Active Flink/Glue&lt;br/&gt;usw2 Stopped Flink /&lt;br/&gt;Paused Glue Trigger" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="1478" y="44" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box23" target="p3-tf-box25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box27" value="&lt;b&gt;Wave 7&lt;/b&gt;&lt;br/&gt;40-application&lt;br/&gt;use1 &amp;amp; usw2&lt;br/&gt;&lt;i&gt;ACM + 6 ECS ARM64 Svcs&lt;br/&gt;Publishes ALB/NLB to SSM&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="18" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg28" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box25" target="p3-tf-box27">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1612" y="530" />
+              <mxPoint x="172" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-tf-box29" value="&lt;b&gt;Wave 8&lt;/b&gt;&lt;br/&gt;45-booking-agent (opt)&lt;br/&gt;use1 &amp;amp; usw2&lt;br/&gt;&lt;i&gt;AgentCore Runtime/MCP&lt;br/&gt;Connect + Lex + chat-bridge&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FDF2F8;strokeColor=#BE185D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="310" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg30" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box27" target="p3-tf-box29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box31" value="&lt;b&gt;Wave 9&lt;/b&gt;&lt;br/&gt;2nd Pass: use1 Peer Discovery&lt;br/&gt;use1/20-streaming&lt;br/&gt;use1/35-ai-platform&lt;br/&gt;&lt;i&gt;Reads usw2 SSM peers&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="602" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box29" target="p3-tf-box31">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box33" value="&lt;b&gt;Wave 10&lt;/b&gt;&lt;br/&gt;2nd Pass: global/10-switches-dns&lt;br/&gt;&lt;b&gt;enable_application_dns = true&lt;/b&gt;&lt;br/&gt;&lt;i&gt;Reads ALB/NLB from SSM&lt;br/&gt;(Zero DAG cycle!)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="894" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box31" target="p3-tf-box33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box35" value="&lt;b&gt;Wave 11&lt;/b&gt;&lt;br/&gt;use1/50-fis-drills (non-prod)&lt;br/&gt;usw2/50-failover&lt;br/&gt;usw2/55-dashboard&lt;br/&gt;usw2/60-drill-readiness" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="1186" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg36" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box33" target="p3-tf-box35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box37" value="&lt;b&gt;Wave 12&lt;/b&gt;&lt;br/&gt;us-east-2/loadgen&lt;br/&gt;&lt;i&gt;Non-Prod Only&lt;br/&gt;(Directory omitted&lt;br/&gt;in infra/live/prod/)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#E2E8F0;strokeColor=#475569;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp15">
+          <mxGeometry x="1478" y="232" width="268" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-edg38" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;startArrow=none;strokeColor=#334155;strokeWidth=1.6;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="p3-tf-box35" target="p3-tf-box37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp39" value="5 Isolated AWS Accounts (Non-Overlapping VPC CIDRs)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2;fontColor=#0F172A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="764" width="880" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box40" value="&lt;b&gt;dev&lt;/b&gt; (10.10/11/12) — $200/mo&lt;br/&gt;Core only, 1 NAT, 0.5-2 ACU, FIS/Loadgen ON" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F1F5F9;strokeColor=#64748B;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp39">
+          <mxGeometry x="16" y="38" width="272" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box41" value="&lt;b&gt;test&lt;/b&gt; (10.20/21/22) — $400/mo&lt;br/&gt;Core + 2/1 ECS, 0.5-2 ACU, FIS/Loadgen ON" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F1F5F9;strokeColor=#64748B;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp39">
+          <mxGeometry x="304" y="38" width="272" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box42" value="&lt;b&gt;qa&lt;/b&gt; (10.30/31/32) — $800/mo&lt;br/&gt;Full Suite Enabled, MFA Required, 0.5-4 ACU" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp39">
+          <mxGeometry x="592" y="38" width="272" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box43" value="&lt;b&gt;stage&lt;/b&gt; (10.40/41/42) — $1,500/mo&lt;br/&gt;Full Prod Parity, Deletion Prot, Auto-Failover Armed, MFA" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FFEDD5;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp39">
+          <mxGeometry x="16" y="126" width="416" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box44" value="&lt;b&gt;prod&lt;/b&gt; (10.50/51 ONLY) — $5,000/mo&lt;br/&gt;Multi-AZ NAT, 2-32 ACU, 4/2 ECS, Live Stripe Allowed, NO FIS, NO Loadgen" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp39">
+          <mxGeometry x="448" y="126" width="416" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-grp45" value="4 Mandatory DAG Cycle-Breaking Patterns" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;align=left;spacingTop=6;spacingLeft=10;spacingRight=8;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2;fontColor=#0F172A;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="920" y="764" width="880" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box46" value="&lt;b&gt;1. Capability Wiring Contracts&lt;/b&gt;&lt;br/&gt;database/streaming/messaging/ai export service_wiring + SSM.&lt;br/&gt;40-application uses skip_outputs + mock_outputs when disabled." style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp45">
+          <mxGeometry x="16" y="38" width="416" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box47" value="&lt;b&gt;2. Pre-Created ECS Log Groups&lt;/b&gt;&lt;br/&gt;00-foundation creates /svc-* log groups in Wave 1.&lt;br/&gt;35-ai-platform attaches bedrock_errors filter before Wave 7." style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp45">
+          <mxGeometry x="448" y="38" width="416" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box48" value="&lt;b&gt;3. Two-Phase DNS via SSM&lt;/b&gt;&lt;br/&gt;Wave 2 creates Hosted Zones (app_dns=false). Wave 7 writes ALB/NLB&lt;br/&gt;to SSM. Wave 10 reads SSM — zero dependency cycle!" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp45">
+          <mxGeometry x="16" y="126" width="416" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-tf-box49" value="&lt;b&gt;4. Symmetric Peer SSM + 4-Way Global Split&lt;/b&gt;&lt;br/&gt;Each Region publishes own SSM &amp;amp; reads peer SSM gracefully.&lt;br/&gt;global/ split into 4 states so 5 teams never lock-contend." style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;spacing=4;fillColor=#F5F3FF;strokeColor=#6D28D9;strokeWidth=1.5;fontColor=#0F172A;fontSize=10;fontStyle=0;" vertex="1" parent="p3-tf-grp45">
+          <mxGeometry x="448" y="126" width="416" height="76" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

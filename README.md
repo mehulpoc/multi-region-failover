@@ -34,6 +34,7 @@ Every component in this repository enforces six strict architectural guarantees:
 | [docs/DESIGN.md](docs/DESIGN.md) | Comprehensive full-repository technical design document covering every module, stack, microservice, Lambda, streaming/lake pipeline, AI/Connect flow, runbook engine, CI/CD workflow, and trade-off |
 | [docs/TERRAFORM_DESIGN.md](docs/TERRAFORM_DESIGN.md) | Deep-dive Terraform & Terragrunt infrastructure design guide: 4-layer code rationale, file-by-file execution trace, exact 12-wave stack creation order per environment, and DAG cycle-breaking patterns |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System topology, Route 53 inverted-switch mechanics, Terragrunt DAG & decoupling rules, microservices, data/streaming/lake, Temporal, AI/Connect, and detection architecture |
+| [docs/architecture.drawio](docs/architecture.drawio) | Interactive 3-page draw.io diagram (Multi-Region System Architecture, Failover & Failback State Machine, and Terraform & Terragrunt 4-Layer DAG) |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Step-by-step operator playbooks for automatic/planned failover (12 steps), service failover (6 steps), human-gated failback (13 steps), break-glass CLIs, incident recovery, and chaos drills |
 | [docs/COST.md](docs/COST.md) | Per-environment AWS Budgets, monthly component cost model, active vs warm-standby cost controls, and non-prod FinOps recommendations |
 
@@ -79,7 +80,7 @@ Every component in this repository enforces six strict architectural guarantees:
 ├── tests/
 │   ├── unit/                            # Python unit test suites (governance, linter, lambdas, runbook, scenarios)
 │   └── scenarios/                       # Phase 2 + T1–T19 + TP5 dry-run-by-default chaos drivers + run_all.py
-├── docs/                                # DESIGN.md, TERRAFORM_DESIGN.md, ARCHITECTURE.md, RUNBOOK.md, COST.md
+├── docs/                                # DESIGN.md, TERRAFORM_DESIGN.md, ARCHITECTURE.md, architecture.drawio, RUNBOOK.md, COST.md
 └── Makefile                             # Unified lint, validate, test-tf, test-unit, verify, and Terragrunt helpers
 ```
 

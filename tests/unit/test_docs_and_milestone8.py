@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -133,6 +134,25 @@ class TestDocsAndMilestone8Gate(unittest.TestCase):
             for match in re.findall(r"\b\d{12}\b", text):
                 self.assertIn(match, allowed_dummy_ids, f"Potential real AWS account ID {match} in {path}")
             self.assertNotRegex(text, r"sk_live_[A-Za-z0-9]+", f"Live Stripe key found in {path}")
+
+    def test_architecture_drawio_is_valid_multi_page_mxfile(self) -> None:
+        drawio_path = REPO_ROOT / "docs" / "architecture.drawio"
+        self.assertTrue(drawio_path.is_file(), "Missing docs/architecture.drawio")
+        root = ET.parse(drawio_path).getroot()
+        self.assertEqual(root.tag, "mxfile")
+        diagrams = root.findall("diagram")
+        self.assertEqual(len(diagrams), 3, "Expected 3 pages in docs/architecture.drawio")
+        for diagram in diagrams:
+            cells = diagram.findall(".//mxCell")
+            ids = {c.attrib["id"] for c in cells}
+            self.assertEqual(len(ids), len(cells), f"Duplicate mxCell IDs in {diagram.attrib.get('name')}")
+            for cell in cells:
+                parent = cell.attrib.get("parent")
+                if parent is not None:
+                    self.assertIn(parent, ids)
+                if cell.attrib.get("edge") == "1":
+                    self.assertIn(cell.attrib["source"], ids)
+                    self.assertIn(cell.attrib["target"], ids)
 
 
 if __name__ == "__main__":

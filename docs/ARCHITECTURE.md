@@ -2,6 +2,8 @@
 
 This document describes the end-to-end architecture of the **Multi-Region Failover & Failback Platform** across `us-east-1` (active primary), `us-west-2` (warm standby & control plane), and `us-east-2` (external load generator for non-production accounts).
 
+> **Interactive Diagram:** Open [architecture.drawio](architecture.drawio) in [diagrams.net](https://app.diagrams.net/) or the VS Code Draw.io extension to view/edit all 3 architecture tabs (System Architecture, Failover & Failback Flow, and Terraform/Terragrunt 4-Layer DAG).
+
 ---
 
 ## 1. High-Level Multi-Region Topology
