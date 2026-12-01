@@ -22,6 +22,10 @@ output "proxy_endpoint" {
   value = module.aurora.proxy_endpoint
 }
 
+output "rds_proxy_endpoint" {
+  value = module.aurora.proxy_endpoint
+}
+
 output "write_path_ssm_parameter" {
   value = module.aurora.write_path_ssm_parameter
 }

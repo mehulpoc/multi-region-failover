@@ -272,6 +272,8 @@ secrets.yml
 # Node.js / Canaries & k6
 # ---------------------------------------------------------------------------
 **/node_modules/
+!canaries/probe/nodejs/node_modules/
+!canaries/probe/nodejs/node_modules/**
 npm-debug.log*
 yarn-error.log*
 
