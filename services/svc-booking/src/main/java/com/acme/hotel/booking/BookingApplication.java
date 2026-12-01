@@ -190,10 +190,14 @@ class BookingSagaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key header is required");
         }
 
-        // Strict idempotency: returning existing booking prevents duplicate bookings & double charges.
+        // Strict idempotency: returning existing non-FAILED booking prevents duplicate bookings & double charges.
+        // Matches Temporal ALLOW_DUPLICATE_FAILED_ONLY reuse semantics when a prior attempt FAILED.
         String existingId = bookingIdByIdempotencyKey.get(idempotencyKey);
         if (existingId != null) {
-            return byBookingId.get(existingId);
+            BookingResponse existing = byBookingId.get(existingId);
+            if (existing != null && !"FAILED".equals(existing.status())) {
+                return existing;
+            }
         }
 
         // Enforce unique payment_intent_id across all bookings.
@@ -397,16 +401,22 @@ class BookingSagaService {
 @RequestMapping("/api/bookings")
 class BookingController {
     private final BookingSagaService saga;
+    private final TemporalBookingSagaEngine temporalEngine;
 
-    BookingController(BookingSagaService saga) {
+    BookingController(BookingSagaService saga, TemporalBookingSagaEngine temporalEngine) {
         this.saga = saga;
+        this.temporalEngine = temporalEngine;
     }
 
     @PostMapping
-    public BookingResponse create(
+    public org.springframework.http.ResponseEntity<BookingResponse> create(
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody BookingRequest req) {
-        return saga.createBooking(idempotencyKey, req);
+        BookingResponse resp = "temporal".equalsIgnoreCase(saga.getSagaEngine())
+                ? temporalEngine.executeWithBoundedWait(idempotencyKey, req)
+                : saga.createBooking(idempotencyKey, req);
+        HttpStatus status = "PENDING".equals(resp.status()) ? HttpStatus.ACCEPTED : HttpStatus.OK;
+        return org.springframework.http.ResponseEntity.status(status).body(resp);
     }
 
     @GetMapping("/{bookingId}")

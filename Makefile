@@ -39,7 +39,7 @@ validate: ## Run terraform init -backend=false && terraform validate on every no
 test-tf: ## Run terraform test on all modules containing tests/*.tftest.hcl
 	@set -euo pipefail; \
 	found=0; \
-	for dir in infra/bootstrap/modules/* infra/modules/*; do \
+	for dir in infra/bootstrap/modules/* infra/modules/* infra/stacks/*; do \
 	  if [ -d "$$dir/tests" ] && ls "$$dir/tests"/*.tftest.hcl >/dev/null 2>&1; then \
 	    found=$$((found + 1)); \
 	    echo "==> Testing Terraform module $$dir"; \
